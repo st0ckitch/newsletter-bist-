@@ -15,17 +15,17 @@
     <% if (isManager) { %>
     <p class="muted">House Points sit in every issue right under the calendar and the principal&#39;s message -
     always, automatically. <strong>Primary and Secondary have separate standings</strong>: every house has a Primary
-    and a Secondary total, and the newsletter shows two tables, each with its own leader - side by side on a computer
-    (Primary left, Secondary right, like the rest of the issue) and one under the other on phones.
+    and a Secondary total, and the newsletter shows one tile per house in its colour - the crest and name on the
+    left, the Primary and Secondary points on the right - two to a row on a computer, one under the other on phones.
     Houses (names, logos, tile colours) are set up once here and stay from issue to issue; the <strong>points are
     what you update</strong> before each newsletter. Tigers, Pumas, Panthers and Leopards get the school&#39;s brand
     colours automatically when you add them by name; the colour swatch on each row overrides it.
-    A table whose houses all have 0 points stays out of the email until points are entered.
+    A standing (Primary or Secondary) whose houses all have 0 points stays out of the email until points are entered.
     Other staff can be given access to update one table (or both) on the <a href="/users">Users</a> page.</p>
     <% } else { %>
     <p class="muted">You look after the <strong><%= mine %> house points</strong>. Type each house&#39;s new total and
-    press <strong>Save points</strong> - the next newsletter shows them, leader first, in the House Points table
-    right under the principal&#39;s message. Get the numbers in before the Thursday deadline, when the issue is
+    press <strong>Save points</strong> - the next newsletter shows them on each house&#39;s tile in the House Points
+    section right under the principal&#39;s message. Get the numbers in before the Thursday deadline, when the issue is
     put together.</p>
     <% } %>
     <h3>In the newsletter</h3>
@@ -65,8 +65,8 @@
     <p class="muted"><%= isManager ? "No houses yet - add the school's houses above and they appear in the newsletter straight away." : 'No houses have been set up yet - marketing or SLT add them first.' %></p>
   <% } else { %>
   <p class="muted">Change the numbers and press <strong>Save points</strong> once for the whole table - the newsletter
-  always shows the latest totals, leader first in each table.<% if (isManager) { %> Logos are uploaded once and reused
-  every week (square images look best).<% } %></p>
+  always shows the latest totals on each house&#39;s tile.<% if (isManager) { %> Logos are uploaded once and reused
+  every week - the crest alone works best, as the house name is written under it.<% } %></p>
   <form method="post" action="/houses/save" id="houses-save">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
   </form>

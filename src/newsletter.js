@@ -87,8 +87,9 @@ const MOBILE_CSS = `
     .dir-cell { display: block !important; width: 100% !important; text-align: center !important; padding: 5px 0 !important; }
     .dir-fill { display: none !important; }
     .foot-pad { padding: 22px 16px 20px 16px !important; }
-    .hp-table, .hp-table tbody, .hp-table tr { display: block !important; width: 100% !important; }
-    .hp-cell { display: inline-block !important; width: 48% !important; box-sizing: border-box !important; }
+    .hp-table, .hp-body, .hp-row { display: block !important; width: 100% !important; }
+    .hp-cell { display: block !important; width: 100% !important; box-sizing: border-box !important; padding: 0 0 8px 0 !important; }
+    .hp-fill { display: none !important; }
     .awards-table th, .awards-table td { padding: 7px 6px !important; font-size: 11px !important; }
     .pt-table, .pt-body { display: block !important; width: 100% !important; }
     .pt-row { display: inline !important; }
@@ -616,91 +617,111 @@ function renderMenusBlock(menus, placeholders) {
 
 /* ---------- House points ---------- */
 
-// The running house standings, styled after the school's own graphic: each
-// house is a solid tile in its brand colour with the crest, the house name
-// and "N Points" inside, two tiles per row, leader (most points) first.
-// Primary and Secondary keep separate standings - the same houses, two sets
-// of points - shown side by side like the rest of the issue (Primary left,
-// Secondary right) and stacked on phones; a table on its own runs full width
-// with bigger tiles. Fixed right under the events/principal top block in
-// every issue; managers keep the numbers current on the Houses page.
-function houseTileText(color) {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color || '');
-  if (!m) return { name: '#ffffff', points: '#ffffff' };
-  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  // The name is a darkened shade of the tile itself (dark green on green,
-  // maroon on red - as in the reference); on a dark tile it stays white.
-  const darken = `#${[r, g, b].map((v) => Math.round(v * 0.42).toString(16).padStart(2, '0')).join('')}`;
-  return { name: lum < 0.25 ? '#ffffff' : darken, points: '#ffffff' };
-}
-
+// The house standings as one grid of tiles, two to a row (one on phones), in
+// the houses' usual order: each tile in its house colour with the crest and
+// the house name on the left and, past a thin divider, the points of each
+// standing shown this week - "Primary 45", "Secondary 59" - as two-digit
+// numbers. Fixed right under the events/principal top block in every issue;
+// managers and house points staff keep the numbers current on the Houses page.
 const HOUSE_PHASES = [
   ['primary', 'Primary'],
   ['secondary', 'Secondary'],
 ];
 
-// Tile sizes: full width (one table) and half width (both side by side).
-const HOUSE_TILE = {
-  big: { logo: 110, initial: 64, name: 24, spacing: 4, points: 20, lead: 10, pad: '28px 12px 24px 12px', outline: 4 },
-  compact: { logo: 72, initial: 44, name: 15, spacing: 2, points: 15, lead: 9, pad: '18px 8px 16px 8px', outline: 3 },
-};
+// House names in their brand colour where it is not simply a darker shade of
+// the tile (the red Leopards on yellow, the navy Pumas on light blue).
+const HOUSE_NAME_INK = { leopards: '#c8202c', pumas: NAVY };
 
-function renderHouseStandings(houses, key, label, size) {
-  const t = HOUSE_TILE[size];
-  const pointsOf = (h) => Number(h[`${key}_points`]) || 0;
-  // Leader first; equal points keep the houses' usual order.
-  const ranked = [...houses].sort((a, b) => pointsOf(b) - pointsOf(a));
-  // In the leader's row both tiles carry the LEADING line (blank on the
-  // other one) so the two tiles end level.
-  const tile = (h, leader, leaderRow) => {
-    const color = h.color || NAVY;
-    const text = houseTileText(color);
-    const logo = h.logoUrl
-      ? `<img src="${escapeHtml(h.logoUrl)}" alt="" width="${t.logo}" style="width:${t.logo}px; height:${t.logo}px; object-fit:contain; display:block; margin:0 auto 12px auto;">`
-      : `<p style="margin:0 0 10px 0; font-family:${SERIF}; font-size:${t.initial}px; font-weight:800; line-height:1; color:${text.name};">${escapeHtml(
-          (h.name || '?').charAt(0).toUpperCase()
-        )}</p>`;
+function rgbOf(color) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color || '');
+  return m ? [m[1], m[2], m[3]].map((h) => parseInt(h, 16)) : null;
+}
+
+// Text, divider and name colours for a tile: white on a dark tile, a deep
+// shade of the tile itself on a light one (olive on yellow, slate on blue).
+function houseTileInk(color, name) {
+  const rgb = rgbOf(color) || rgbOf(NAVY);
+  const mix = (target, k) =>
+    `#${rgb.map((v, i) => Math.round(v + (target[i] - v) * k).toString(16).padStart(2, '0')).join('')}`;
+  const light = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 > 0.62;
+  const brand = HOUSE_NAME_INK[String(name || '').trim().toLowerCase()];
+  return light
+    ? { text: mix([0, 0, 0], 0.7), divider: mix([0, 0, 0], 0.3), name: brand || mix([0, 0, 0], 0.6) }
+    : { text: '#ffffff', divider: mix([255, 255, 255], 0.5), name: brand || mix([0, 0, 0], 0.58) };
+}
+
+// The crest (fitted into a small box by its real size) above the house name.
+function houseCrest(h, ink) {
+  const name = escapeHtml(h.name || '');
+  let crest = '';
+  if (h.logoUrl) {
+    if (h.logoW > 0 && h.logoH > 0) {
+      const scale = Math.min(64 / h.logoW, 34 / h.logoH);
+      const w = Math.max(1, Math.round(h.logoW * scale));
+      const ht = Math.max(1, Math.round(h.logoH * scale));
+      crest = `<img src="${escapeHtml(h.logoUrl)}" alt="" width="${w}" height="${ht}" style="display:block; width:${w}px; height:${ht}px; margin:0 auto 5px auto; border:0;">`;
+    } else {
+      crest = `<img src="${escapeHtml(h.logoUrl)}" alt="" height="34" style="display:block; height:34px; width:auto; max-width:64px; margin:0 auto 5px auto; border:0;">`;
+    }
+  }
+  return `${crest}<p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:15px; line-height:1.15; letter-spacing:0.3px; color:${
+    ink.name
+  }; text-transform:uppercase;">${name}</p>`;
+}
+
+const twoDigits = (n) => String(Math.max(0, Math.round(Number(n) || 0))).padStart(2, '0');
+
+function renderHouseGrid(houses, phases) {
+  const tile = (h, first) => {
+    const color = rgbOf(h.color) ? h.color : NAVY;
+    const ink = houseTileInk(color, h.name);
+    const rows = phases
+      .map(
+        ([key, label]) => `
+              <tr>
+                <td valign="middle" style="padding:3px 0; font-family:${SANS}; font-size:13px; font-weight:400; line-height:1.3; color:${ink.text};">${label}</td>
+                <td align="right" valign="middle" style="padding:3px 0 3px 8px; font-family:${SANS}; font-size:22px; font-weight:800; line-height:1.15; color:${ink.text};">${twoDigits(
+                  h[`${key}_points`]
+                )}</td>
+              </tr>`
+      )
+      .join('');
+    const line = 22 + 30 * phases.length;
     return `
-      <td class="hp-cell" width="50%" valign="top" style="padding:6px;">
-        <div style="background:${escapeHtml(color)}; border-radius:4px; ${leader ? `outline:${t.outline}px solid ${GOLD}; ` : ''}padding:${t.pad}; text-align:center;">
-          ${logo}
-          <p style="margin:0; font-family:${SERIF}; font-size:${t.name}px; font-weight:800; letter-spacing:${t.spacing}px; color:${text.name}; text-transform:uppercase;">${escapeHtml(
-      h.name
-    )}</p>
-          <p style="margin:8px 0 0 0; font-family:${SANS}; font-size:${t.points}px; font-weight:700; color:${text.points};">${pointsOf(h)} Points</p>
-          ${
-            leaderRow
-              ? `<p style="margin:6px 0 0 0; font-family:${SANS}; font-size:${t.lead}px; line-height:${t.lead + 6}px; font-weight:600; letter-spacing:3px; color:${text.points};">${
-                  leader ? '&#9733; LEADING' : '&nbsp;'
-                }</p>`
-              : ''
-          }
-        </div>
+      <td class="hp-cell" width="50%" valign="top" style="padding:${first ? '0 4px 8px 0' : '0 0 8px 4px'};">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${color}" style="border-collapse:separate; background:${color}; border-radius:6px;">
+          <tr>
+            <td width="124" align="center" valign="middle" style="width:124px; padding:12px 6px 12px 10px;">${houseCrest(h, ink)}</td>
+            <td width="1" valign="middle" style="width:1px; padding:12px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr><td height="${line}" style="width:1px; height:${line}px; border-left:1px solid ${ink.divider}; font-size:0; line-height:0;">&nbsp;</td></tr></table>
+            </td>
+            <td valign="middle" style="padding:10px 16px 10px 16px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}
+              </table>
+            </td>
+          </tr>
+        </table>
       </td>`;
   };
-  const hasLeader = ranked.length > 0 && pointsOf(ranked[0]) > 0;
   let rows = '';
-  for (let i = 0; i < ranked.length; i += 2) {
-    const pair = [ranked[i], ranked[i + 1]];
-    rows += `<tr>${pair
-      .map((h, j) =>
-        h ? tile(h, hasLeader && i + j === 0, hasLeader && i === 0) : '<td class="hp-cell" width="50%" style="padding:5px;">&nbsp;</td>'
-      )
-      .join('')}</tr>`;
+  for (let i = 0; i < houses.length; i += 2) {
+    const pair = [houses[i], houses[i + 1]];
+    rows += `<tr class="hp-row">${tile(pair[0], true)}${
+      pair[1] ? tile(pair[1], false) : '<td class="hp-cell hp-fill" width="50%" style="padding:0 0 8px 4px;">&nbsp;</td>'
+    }</tr>`;
   }
   return `
-  <div style="padding:0 0 18px 0;">
-    ${columnHeading('House spirit', `${label} House Points`)}
-    <table role="presentation" class="hp-table" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin-top:8px;">
-      ${rows}
+  <div style="padding:0 0 12px 0;">
+    <h2 style="margin:0 0 12px 0; font-family:${SERIF}; font-size:22px; font-weight:800; line-height:1.2; color:${NAVY};">House Points</h2>
+    <table role="presentation" class="hp-table" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+      <tbody class="hp-body">${rows}</tbody>
     </table>
   </div>`;
 }
 
-// hidden: { primary, secondary } - the tables switched off on the Houses
-// page. A table whose houses all still have 0 points stays out too, so an
-// unfilled one never goes out as a row of zeros.
+// hidden: { primary, secondary } - standings switched off on the Houses
+// page. A standing whose houses all still have 0 points stays out too, so an
+// unfilled one never goes out as a column of zeros; with neither, no section.
 function renderHousePointsBlock(houses, placeholders, hidden = {}) {
   if (!houses || !houses.length) {
     return placeholders
@@ -720,17 +741,7 @@ function renderHousePointsBlock(houses, placeholders, hidden = {}) {
     return true;
   });
   const placeholderNotes = placeholders ? notes.join('') : '';
-  if (shown.length === 1) return renderHouseStandings(houses, shown[0][0], shown[0][1], 'big') + placeholderNotes;
-  if (!shown.length) return placeholderNotes;
-  const [left, right] = shown.map(([key, label]) => renderHouseStandings(houses, key, label, 'compact'));
-  return `
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-    <tr>
-      <td class="col" width="${COL_W}" valign="top">${left}</td>
-      <td class="gutter" width="16" style="font-size:0; line-height:0;">&nbsp;</td>
-      <td class="col" width="${COL_W}" valign="top">${right}</td>
-    </tr>
-  </table>`;
+  return (shown.length ? renderHouseGrid(houses, shown) : '') + placeholderNotes;
 }
 
 /* ---------- Primary rewards ---------- */

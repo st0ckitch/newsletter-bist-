@@ -168,10 +168,15 @@ function buildRenderData(data, { placeholders = false, editable = false, csrf = 
         ? { text: data.principalMessage.quote, author: data.principalMessage.quote_author, weekStart: data.weekStart }
         : null,
     menus: data.menus || [],
-    houses: (data.houses || []).map((h) => ({
-      ...h,
-      logoUrl: h.logo ? h.logo_mailchimp_url || `${baseUrl}/uploads/${h.logo}` : null,
-    })),
+    houses: (data.houses || []).map((h) => {
+      const size = h.logo ? uploadSize(h.logo) : null;
+      return {
+        ...h,
+        logoUrl: h.logo ? h.logo_mailchimp_url || `${baseUrl}/uploads/${h.logo}` : null,
+        logoW: size ? size.w : 0,
+        logoH: size ? size.h : 0,
+      };
+    }),
     housePointsHidden: data.housePointsHidden || {},
     partners: data.partners || null,
     partnersHidden: Boolean(data.partnersHidden),
