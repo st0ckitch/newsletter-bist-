@@ -41,6 +41,22 @@ function spotlightParentsSurvey() {
 }
 spotlightParentsSurvey();
 
+// One-off, asked for on 3 Dec 2026: "Annual Parent Survey Released" (24 Nov,
+// running until 11 Dec) is no longer listed under Upcoming Events - the
+// survey's deadline has its own event. Runs once.
+function removeSurveyReleasedEvent() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_remove_event_2026_11_24';
+  if (getSetting(key)) return;
+  const rows = db
+    .prepare("SELECT id FROM events WHERE event_date = '2026-11-24' AND lower(trim(title)) = 'annual parent survey released'")
+    .all();
+  if (rows.length === 1) db.prepare('DELETE FROM events WHERE id = ?').run(rows[0].id);
+  setSetting(key, rows.length === 1 ? `deleted ${rows[0].id}` : `${rows.length} matches`);
+  console.log(`[events] Annual Parent Survey Released: ${rows.length === 1 ? 'removed' : `not removed (${rows.length} matches)`}.`);
+}
+removeSurveyReleasedEvent();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);
