@@ -2560,6 +2560,7 @@ test('top banner: a template in the preview only, in the email once switched on'
   assert.ok(preview.indexOf('Spotlight - full width in yellow') > preview.indexOf('Join Circle in two minutes'), 'Spotlight below Join Circle');
   assert.match(preview, /Tuesday, 15 December/);
   assert.match(preview, />17:00</);
+  assert.match(preview, /Atinati Ceramics \(ათინათი\) on Tuesday, 15 December, at 17:00\./);
   assert.match(preview, /href="https:\/\/forms\.gle\/[\w-]+"[^>]*>Register now/);
   // ...but never in the email.
   assert.doesNotMatch(await (await get('/newsletter/export.html')).text(), /Ceramics Masterclass/);

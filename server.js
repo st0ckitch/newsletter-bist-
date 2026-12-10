@@ -200,6 +200,26 @@ function bannerDateTime() {
 }
 bannerDateTime();
 
+// One-off, 10 Dec 2026: the date and time go into the banner's text as well
+// (the new default in src/db.js; a saved text gets them after the venue).
+function bannerTextDateTime() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_text_date_time';
+  if (getSetting(key)) return;
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'top_banner_text'").get();
+  let note = 'default';
+  if (row) {
+    const next = /15 December/.test(row.value)
+      ? row.value
+      : row.value.replace('(ათინათი).', '(ათინათი) on Tuesday, 15 December, at 17:00.');
+    if (next !== row.value) setSetting('top_banner_text', next);
+    note = next !== row.value || /15 December/.test(row.value) ? 'saved text updated' : 'kept edited text';
+  }
+  setSetting(key, note);
+  console.log(`[banner] Date and time in the banner text (${note}).`);
+}
+bannerTextDateTime();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);
