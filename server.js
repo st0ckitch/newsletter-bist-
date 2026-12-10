@@ -126,6 +126,31 @@ function bannerFormLink() {
 }
 bannerFormLink();
 
+// One-off, 10 Dec 2026: the masterclass banner gets its details and says it
+// is for Circle members (new defaults in src/db.js). Texts still at the
+// previous placeholder defaults give way; anything edited under Settings stays.
+function bannerMasterclassDetails() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_circle_details';
+  if (getSetting(key)) return;
+  const placeholders = {
+    kicker: 'New masterclass · Registration open',
+    text: '[Two or three sentences about the masterclass will go here - what participants will make and learn.]',
+    details: 'Date: [to be confirmed]\nTime: [to be confirmed]\nPlace: [to be confirmed]\nFor: [to be confirmed]',
+    note: '[Places are limited - registration closes on ...]',
+  };
+  const kept = [];
+  for (const [field, old] of Object.entries(placeholders)) {
+    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(`top_banner_${field}`);
+    if (!row) continue;
+    if (row.value.replace(/\r\n/g, '\n') === old) db.prepare('DELETE FROM settings WHERE key = ?').run(`top_banner_${field}`);
+    else kept.push(field);
+  }
+  setSetting(key, kept.length ? `kept ${kept.join(', ')}` : 'done');
+  console.log(`[banner] Masterclass details in place${kept.length ? ` (kept edited: ${kept.join(', ')})` : ''}.`);
+}
+bannerMasterclassDetails();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

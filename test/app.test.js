@@ -2548,10 +2548,14 @@ test('spotlight (S): one story in BIST yellow above Join Circle, for its issue o
 });
 
 test('top banner: a template in the preview only, in the email once switched on', async () => {
+  const joinVisible = db.prepare("SELECT value FROM settings WHERE key = 'circle_join_visible'").get();
+  setSetting('circle_join_visible', '1');
   // As a template it shows at the very top of the preview, labelled...
   let preview = await (await get('/newsletter/preview.html')).text();
   assert.match(preview, /TEMPLATE - shown in the preview only/);
-  assert.ok(preview.indexOf('Ceramics Masterclass') > 0 && preview.indexOf('Ceramics Masterclass') < preview.indexOf('Upcoming Events'), 'at the top');
+  assert.match(preview, /FOR CIRCLE MEMBERS · REGISTRATION OPEN/);
+  const at = preview.indexOf('Ceramics Masterclass');
+  assert.ok(at > preview.indexOf('Upcoming Events') && at < preview.indexOf('Join Circle in two minutes'), 'after the calendar and the principal, right before Join Circle');
   assert.match(preview, /href="https:\/\/forms\.gle\/[\w-]+"[^>]*>Register now/);
   // ...but never in the email.
   assert.doesNotMatch(await (await get('/newsletter/export.html')).text(), /Ceramics Masterclass/);
@@ -2597,6 +2601,8 @@ test('top banner: a template in the preview only, in the email once switched on'
   assert.doesNotMatch(await (await get('/newsletter/preview.html')).text(), /Clay Club/);
   fs.rmSync(path.join(config.uploadDir, cover), { force: true });
   db.prepare("DELETE FROM settings WHERE key LIKE 'top_banner_%'").run();
+  if (joinVisible) setSetting('circle_join_visible', joinVisible.value);
+  else db.prepare("DELETE FROM settings WHERE key = 'circle_join_visible'").run();
 });
 
 // Keep this test LAST: recreating the admin row invalidates the shared session.

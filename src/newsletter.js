@@ -269,8 +269,9 @@ function columnHeading(kicker, title, rightHtml = '') {
 
 /* ---------- Top banner: an announcement with a registration button ---------- */
 
-// The first thing under the masthead: a course or event announcement with its
-// cover photo across the top, then the title, a few sentences, the key facts
+// Right under the calendar and the principal's message, just above the Join
+// Circle invitation: a course or event announcement with its cover photo
+// across the top, then the title, a few sentences, the key facts
 // as small cards and a button to the registration form. Festive pastel
 // colours that sit with a warm photo - cream, pine green, cranberry, soft
 // gold. While its state is 'template' it shows only in the preview with
@@ -1308,7 +1309,6 @@ ${fontFaceCss(fontBase)}
     <!-- B/C + article slots: two columns, as in the print layout -->
     <tr>
       <td class="wrap-pad" style="padding:20px 14px 6px 14px;">
-        ${renderTopBanner(data.topBanner, placeholders)}
         ${mobilePrincipal}
         <!-- Fixed top block: the events calendar and the principal's message
              always come first, whatever the week's stories are. -->
@@ -1320,6 +1320,9 @@ ${fontFaceCss(fontBase)}
           </tr>
         </table>
         ${spotlightHtml}
+        <!-- The announcement banner, then the Circle invitation right after it
+             (the masterclass it announces is for Circle members). -->
+        ${renderTopBanner(data.topBanner, placeholders)}
         ${renderJoinCircleBlock(data.partners, placeholders, data.joinCircleHidden)}
         ${renderHousePointsBlock(data.houses, placeholders, data.housePointsHidden)}
         ${renderMenusBlock(data.menus, placeholders)}
