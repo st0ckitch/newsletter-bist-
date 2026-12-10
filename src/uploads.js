@@ -191,8 +191,31 @@ async function shrinkUpload(filename) {
   return filename;
 }
 
+// House logos often come with a wide empty (transparent or plain) margin,
+// which shrinks the crest to a speck when the picture is fitted into its
+// box. This crops the margin away and saves the result as a PNG under a
+// new name (so a CDN copy of the old file is never mistaken for it).
+// Returns the new name, or the old one when there was nothing to crop or
+// anything went wrong - the logo is then used as it came.
+async function trimLogo(filename) {
+  if (!filename) return filename;
+  const file = path.join(config.uploadDir, filename);
+  try {
+    const before = await sharp(file).metadata();
+    const { data, info } = await sharp(file).trim({ threshold: 12 }).png().toBuffer({ resolveWithObject: true });
+    if (info.width >= before.width && info.height >= before.height) return filename;
+    if (info.width < 8 || info.height < 8) return filename;
+    const name = `${crypto.randomBytes(16).toString('hex')}.png`;
+    fs.writeFileSync(path.join(config.uploadDir, name), data);
+    return name;
+  } catch (err) {
+    return filename;
+  }
+}
+
 module.exports = {
   upload,
+  trimLogo,
   isRealImage,
   removeFiles,
   MIME_EXT,

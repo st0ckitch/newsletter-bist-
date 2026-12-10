@@ -2,7 +2,7 @@ const express = require('express');
 const { db, setSetting, housePointsVisible } = require('../db');
 const { requireManager, requireHouses, csrfOk, canManage } = require('../auth');
 const { housePhases, HOUSE_PHASES } = require('../roles');
-const { upload, isRealImage, removeFiles, shrinkUpload } = require('../uploads');
+const { upload, isRealImage, removeFiles, shrinkUpload, trimLogo } = require('../uploads');
 
 // The school houses and their running point totals. Houses (names, logos,
 // colours) are set up by managers and live across the whole year; the points
@@ -173,8 +173,11 @@ router.post('/houses/:id/logo', requireManager, (req, res) => {
       return res.status(400).render('error', { message: 'Choose a valid image file for the house logo.' });
     }
     await shrinkUpload(req.file.filename);
+    // Crop any empty margin, so the crest fills its box in the newsletter.
+    const logo = await trimLogo(req.file.filename);
+    if (logo !== req.file.filename) removeFiles([req.file.filename]);
     removeFiles([row.logo]);
-    db.prepare('UPDATE houses SET logo = ?, logo_mailchimp_url = NULL WHERE id = ?').run(req.file.filename, row.id);
+    db.prepare('UPDATE houses SET logo = ?, logo_mailchimp_url = NULL WHERE id = ?').run(logo, row.id);
     res.redirect('/houses');
   });
 });

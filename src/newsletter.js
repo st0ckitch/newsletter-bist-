@@ -750,20 +750,24 @@ function houseTileInk(color, name) {
 }
 
 // The crest (fitted into a small box by its real size) above the house name.
+// The house's crest, as large as the tile allows. A logo already carries the
+// house's name, so the name is only its alt text (seen when pictures are
+// off); a house without a logo shows its name instead.
 function houseCrest(h, ink) {
   const name = escapeHtml(h.name || '');
-  let crest = '';
+  const MAX_W = 104;
+  const MAX_H = 72;
   if (h.logoUrl) {
+    const altStyle = `font-family:Georgia, 'Times New Roman', serif; font-size:15px; line-height:1.15; color:${ink.name}; text-transform:uppercase;`;
     if (h.logoW > 0 && h.logoH > 0) {
-      const scale = Math.min(64 / h.logoW, 34 / h.logoH);
+      const scale = Math.min(MAX_W / h.logoW, MAX_H / h.logoH);
       const w = Math.max(1, Math.round(h.logoW * scale));
       const ht = Math.max(1, Math.round(h.logoH * scale));
-      crest = `<img src="${escapeHtml(h.logoUrl)}" alt="" width="${w}" height="${ht}" style="display:block; width:${w}px; height:${ht}px; margin:0 auto 5px auto; border:0;">`;
-    } else {
-      crest = `<img src="${escapeHtml(h.logoUrl)}" alt="" height="34" style="display:block; height:34px; width:auto; max-width:64px; margin:0 auto 5px auto; border:0;">`;
+      return `<img src="${escapeHtml(h.logoUrl)}" alt="${name}" width="${w}" height="${ht}" style="display:block; width:${w}px; height:${ht}px; margin:0 auto; border:0; ${altStyle}">`;
     }
+    return `<img src="${escapeHtml(h.logoUrl)}" alt="${name}" height="${MAX_H}" style="display:block; height:${MAX_H}px; width:auto; max-width:${MAX_W}px; margin:0 auto; border:0; ${altStyle}">`;
   }
-  return `${crest}<p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:15px; line-height:1.15; letter-spacing:0.3px; color:${
+  return `<p style="margin:0; font-family:Georgia, 'Times New Roman', serif; font-size:16px; line-height:1.15; letter-spacing:0.3px; color:${
     ink.name
   }; text-transform:uppercase;">${name}</p>`;
 }

@@ -243,6 +243,29 @@ function bannerFirstCircleEvent() {
 }
 bannerFirstCircleEvent();
 
+// One-off, 10 Dec 2026: the house logos lose their empty margins, so the
+// crests (which carry the house names) fill their tiles in House Points -
+// the tiles no longer repeat the name as text. Each trimmed logo is a new
+// file, uploaded to Mailchimp afresh at the next generation.
+async function trimHouseLogos() {
+  const { getSetting, setSetting } = require('./src/db');
+  const { trimLogo } = require('./src/uploads');
+  const key = 'oneoff_trim_house_logos';
+  if (getSetting(key)) return;
+  const rows = db.prepare('SELECT id, logo FROM houses WHERE logo IS NOT NULL').all();
+  let trimmed = 0;
+  for (const h of rows) {
+    const logo = await trimLogo(h.logo);
+    if (logo === h.logo) continue;
+    db.prepare('UPDATE houses SET logo = ?, logo_mailchimp_url = NULL WHERE id = ?').run(logo, h.id);
+    fs.rmSync(path.join(config.uploadDir, h.logo), { force: true });
+    trimmed++;
+  }
+  setSetting(key, `trimmed ${trimmed} of ${rows.length}`);
+  console.log(`[houses] Logo margins trimmed: ${trimmed} of ${rows.length}.`);
+}
+trimHouseLogos().catch((err) => console.error('[houses] Logo trim failed:', err.message));
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

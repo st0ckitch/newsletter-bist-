@@ -1723,6 +1723,17 @@ test('house points: one tile per house with its Primary and Secondary points; th
   const logo = db.prepare('SELECT logo FROM houses WHERE id = ?').get(phoenix.id).logo;
   assert.ok(logo && fs.existsSync(path.join(config.uploadDir, logo)), 'house logo stored');
   assert.strictEqual((await post('/houses', { name: 'Bad', primary_points: 'lots' })).status, 400, 'points must be numbers');
+  // A logo with an empty margin is cropped down to the crest on upload.
+  const dragon = db.prepare("SELECT * FROM houses WHERE name = 'Dragon'").get();
+  const sharpLib = require('sharp');
+  const framed = await sharpLib({ create: { width: 300, height: 200, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: await sharpLib({ create: { width: 100, height: 60, channels: 4, background: '#aa2222' } }).png().toBuffer(), left: 100, top: 70 }])
+    .png()
+    .toBuffer();
+  assert.strictEqual((await mp(`/houses/${dragon.id}/logo`, {}, [['logo', framed, 'framed.png']])).status, 302);
+  const dragonLogo = db.prepare('SELECT logo FROM houses WHERE id = ?').get(dragon.id).logo;
+  const trimmed = await sharpLib(fs.readFileSync(path.join(config.uploadDir, dragonLogo))).metadata();
+  assert.deepStrictEqual([trimmed.width, trimmed.height], [100, 60], 'margin cropped away');
 
   // A house named after the school palette gets its brand colour; others navy.
   await post('/houses', { name: 'Tigers', primary_points: '205', secondary_points: '150' });
@@ -1739,6 +1750,13 @@ test('house points: one tile per house with its Primary and Secondary points; th
   let houses = grid(preview);
   assert.ok(houses, 'House Points section shown');
   assert.ok(houses.includes(`/uploads/${logo}`), 'logo renders');
+  // A logo carries the house name, so the name is only its alt text and the
+  // crest is drawn as large as the tile allows (104x72); without a logo the
+  // name shows instead.
+  assert.ok(houses.includes(`src="/uploads/${dragonLogo}" alt="Dragon" width="104" height="62"`), 'big, trimmed crest');
+  assert.ok(houses.includes(`alt="Phoenix" width="72" height="72"`));
+  assert.ok(!/>Dragon<\/p>/.test(houses) && !/>Phoenix<\/p>/.test(houses), 'no name repeated under a logo');
+  assert.match(houses, />Tigers<\/p>/);
   assert.ok(houses.includes('background:#DD2127'), 'tile painted in the house colour');
   assert.match(houses, /Primary<\/td>[\s\S]*?205<\/td>[\s\S]*?Secondary<\/td>[\s\S]*?150<\/td>/, 'Tigers: 205 and 150');
   assert.ok(houses.indexOf('Phoenix') < houses.indexOf('Dragon') && houses.indexOf('Dragon') < houses.indexOf('Tigers'), "the houses' own order");
