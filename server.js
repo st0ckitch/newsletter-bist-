@@ -229,6 +229,20 @@ function bannerThreeOrnaments() {
 }
 bannerThreeOrnaments();
 
+// One-off, 10 Dec 2026: the banner's invitation is rewritten - the first
+// event of the CIRCLE community, coffee and chocolates (the new default in
+// src/db.js). Asked for explicitly, so a saved text gives way; the event
+// details stay as they are.
+function bannerFirstCircleEvent() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_first_circle_event';
+  if (getSetting(key)) return;
+  db.prepare("DELETE FROM settings WHERE key = 'top_banner_text'").run();
+  setSetting(key, 'done');
+  console.log('[banner] Invitation rewritten: the first CIRCLE community event.');
+}
+bannerFirstCircleEvent();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);
