@@ -335,6 +335,9 @@ const SETTING_DEFAULTS = {
   top_banner_button: 'Register now',
   top_banner_url: 'https://docs.google.com/forms/d/1VbrkT0ZewRRmnE_J-JidEHbC7ddIE_zy1VUNNojvTAQ/viewform',
   top_banner_note: '[Places are limited - registration closes on ...]',
+  // Its cover photo (a file in uploads) and the Mailchimp CDN copy of it.
+  top_banner_image: '',
+  top_banner_image_mailchimp_url: '',
   // Reminder to fill in content - every Monday morning
   monday_reminder_cron: '0 9 * * 1',
   // Hard-deadline reminder - Thursday morning, only to those who have not submitted

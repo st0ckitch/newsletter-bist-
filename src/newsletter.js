@@ -269,15 +269,22 @@ function columnHeading(kicker, title, rightHtml = '') {
 
 /* ---------- Top banner: an announcement with a registration button ---------- */
 
-// The first thing under the masthead: a course or event announcement in warm
-// clay tones, with its key facts as small cards and a button to the
-// registration form. While its state is 'template' it shows only in the
-// preview with section highlights (labelled, like the empty-section boxes),
-// so a half-written banner never reaches parents.
-const CLAY = '#b4532a';
-const CLAY_DEEP = '#7a3419';
-const CLAY_SOFT = '#f8efe6';
-const CLAY_LINE = '#ead6c4';
+// The first thing under the masthead: a course or event announcement with its
+// cover photo across the top, then the title, a few sentences, the key facts
+// as small cards and a button to the registration form. Festive pastel
+// colours that sit with a warm photo - cream, pine green, cranberry, soft
+// gold. While its state is 'template' it shows only in the preview with
+// section highlights (labelled, like the empty-section boxes), so a
+// half-written banner never reaches parents.
+const NY_PINE = '#2f5d50';
+const NY_PINE_DEEP = '#23413a';
+const NY_BERRY = '#b4495a';
+const NY_GOLD = '#d4b06a';
+const NY_CREAM = '#fbf7f1';
+const NY_MINT = '#eef5f0';
+const NY_MINT_LINE = '#d9e7de';
+const NY_LINE = '#e6dccd';
+const BANNER_W = FULL_W - 2; // inside the 1px border
 
 function renderTopBanner(banner, placeholders) {
   if (!banner || banner.state === 'off' || !banner.title) return '';
@@ -295,10 +302,10 @@ function renderTopBanner(banner, placeholders) {
     });
   const fact = (f) => `
           <td class="tb-cell" width="50%" valign="top" style="padding:0 4px 8px 4px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="border-collapse:separate; background:#ffffff; border:1px solid ${CLAY_LINE}; border-radius:10px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${NY_MINT}" style="border-collapse:separate; background:${NY_MINT}; border:1px solid ${NY_MINT_LINE}; border-radius:10px;">
               <tr><td style="padding:10px 14px;">
-                ${f.label ? `<p style="margin:0 0 3px 0; font-family:${SANS}; font-size:10px; font-weight:800; letter-spacing:2px; color:${CLAY};">${escapeHtml(f.label.toUpperCase())}</p>` : ''}
-                <p style="margin:0; font-family:${SANS}; font-size:14px; font-weight:600; line-height:1.35; color:${NAVY_DEEP};">${escapeHtml(f.value)}</p>
+                ${f.label ? `<p style="margin:0 0 3px 0; font-family:${SANS}; font-size:10px; font-weight:800; letter-spacing:2px; color:${NY_BERRY};">${escapeHtml(f.label.toUpperCase())}</p>` : ''}
+                <p style="margin:0; font-family:${SANS}; font-size:14px; font-weight:600; line-height:1.35; color:${NY_PINE_DEEP};">${escapeHtml(f.value)}</p>
               </td></tr>
             </table>
           </td>`;
@@ -310,29 +317,41 @@ function renderTopBanner(banner, placeholders) {
   }
   const button = url
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:separate; margin:6px 0 0 0;">
-          <tr><td bgcolor="${CLAY}" style="background:${CLAY}; border-radius:999px; padding:12px 28px;">
+          <tr><td bgcolor="${NY_PINE}" style="background:${NY_PINE}; border-radius:999px; padding:12px 28px;">
             <a href="${escapeHtml(url)}" target="_blank" style="font-family:${SANS}; font-size:15px; font-weight:800; color:#ffffff; text-decoration:none;">${escapeHtml(
         banner.button || 'Register now'
       )} &rsaquo;</a>
           </td></tr>
         </table>`
     : '';
+  const cover = banner.imageUrl
+    ? (() => {
+        const h = banner.imageW > 0 && banner.imageH > 0 ? Math.round((BANNER_W * banner.imageH) / banner.imageW) : 0;
+        return `
+      <tr>
+        <td style="padding:0; font-size:0; line-height:0;">
+          <img src="${escapeHtml(banner.imageUrl)}" alt="" width="${BANNER_W}"${h ? ` height="${h}"` : ''} style="display:block; width:100%; height:auto; border:0; border-radius:13px 13px 0 0;">
+        </td>
+      </tr>`;
+      })()
+    : '';
+  const sparkle = `<span style="color:${NY_GOLD};">&#10022;</span>`;
   const label = template
-    ? `<p style="margin:0 0 6px 0; font-family:${SANS}; font-size:11px; font-weight:700; letter-spacing:1px; color:${CLAY_DEEP};">TEMPLATE - shown in the preview only, not in the email until it is switched on under Settings &rarr; Top banner</p>`
+    ? `<p style="margin:0 0 6px 0; font-family:${SANS}; font-size:11px; font-weight:700; letter-spacing:1px; color:${NY_BERRY};">TEMPLATE - shown in the preview only, not in the email until it is switched on under Settings &rarr; Top banner</p>`
     : '';
   return `
   <div style="padding:0 0 20px 0;">
     ${label}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${CLAY_SOFT}" style="border-collapse:separate; background:${CLAY_SOFT}; border:1px solid ${CLAY_LINE}; border-radius:14px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${NY_CREAM}" style="border-collapse:separate; background:${NY_CREAM}; border:1px solid ${NY_LINE}; border-radius:14px;">
+      ${cover}
       <tr>
-        <td bgcolor="${CLAY}" style="background:${CLAY}; border-radius:13px 13px 0 0; padding:20px 24px 18px 24px;">
-          ${banner.kicker ? `<p style="margin:0 0 6px 0; font-family:${SANS}; font-size:10.5px; font-weight:800; letter-spacing:3px; color:#fde3d0;">${escapeHtml(banner.kicker.toUpperCase())}</p>` : ''}
-          <h2 style="margin:0; font-family:${SERIF}; font-size:28px; font-weight:800; line-height:1.15; color:#ffffff;">${escapeHtml(banner.title)}</h2>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:18px 20px 18px 20px;">
-          ${banner.text ? `<div style="padding:0 4px;">${textToHtml(banner.text, INK, 14.5)}</div>` : ''}
+        <td style="padding:22px 20px 20px 20px;">
+          <div style="padding:0 4px;">
+            ${banner.kicker ? `<p style="margin:0 0 8px 0; font-family:${SANS}; font-size:10.5px; font-weight:800; letter-spacing:3px; color:${NY_BERRY};">${sparkle}&nbsp; ${escapeHtml(banner.kicker.toUpperCase())}&nbsp;&nbsp;${sparkle}</p>` : ''}
+            <h2 style="margin:0; font-family:${SERIF}; font-size:28px; font-weight:800; line-height:1.15; color:${NY_PINE};">${escapeHtml(banner.title)}</h2>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin:12px 0 14px 0;"><tr><td width="44" height="3" bgcolor="${NY_GOLD}" style="width:44px; height:3px; background:${NY_GOLD}; font-size:0; line-height:0;">&nbsp;</td></tr></table>
+            ${banner.text ? textToHtml(banner.text, INK, 14.5) : ''}
+          </div>
           ${factRows ? `<table role="presentation" class="tb-table" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin:2px 0 4px 0;"><tbody class="tb-body">${factRows}</tbody></table>` : ''}
           <div style="padding:0 4px;">
             ${button}

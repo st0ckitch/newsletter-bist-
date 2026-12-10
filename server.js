@@ -1,3 +1,6 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const config = require('./src/config');
 const { seedAdmin, db } = require('./src/db');
 const { createApp } = require('./src/app');
@@ -56,6 +59,25 @@ function removeSurveyReleasedEvent() {
   console.log(`[events] Annual Parent Survey Released: ${rows.length === 1 ? 'removed' : `not removed (${rows.length} matches)`}.`);
 }
 removeSurveyReleasedEvent();
+
+// One-off, asked for on 10 Dec 2026: the ceramics course photo becomes the top
+// banner's cover - copied once into the uploads, so from then on it is an
+// ordinary photo (replaced or removed under Settings -> Top banner).
+function seedTopBannerCover() {
+  const { getSetting, setSetting } = require('./src/db');
+  if (getSetting('top_banner_image') || getSetting('oneoff_top_banner_cover')) return;
+  const name = `${crypto.randomBytes(16).toString('hex')}.jpg`;
+  try {
+    fs.copyFileSync(path.join(__dirname, 'assets', 'top-banner', 'ceramics-cover.jpg'), path.join(config.uploadDir, name));
+    setSetting('top_banner_image', name);
+    setSetting('top_banner_image_mailchimp_url', '');
+    setSetting('oneoff_top_banner_cover', name);
+    console.log('[banner] Ceramics cover photo added to the top banner.');
+  } catch (err) {
+    console.error('[banner] Cover photo not added:', err.message);
+  }
+}
+seedTopBannerCover();
 
 const app = createApp();
 app.listen(config.port, () => {

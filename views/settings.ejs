@@ -102,6 +102,16 @@
   button to the registration form. As a <strong>template</strong> it shows in the preview only (labelled), never in
   the email; switch it to <strong>in the newsletter</strong> once the texts are final.</p>
   <% if (bannerSaved) { %><div class="alert alert-ok">Top banner saved - see it at the top of the <a href="/newsletter/preview">preview</a>.</div><% } %>
+  <div class="inline-form" style="margin:4px 0 14px 0; gap:12px; flex-wrap:wrap; align-items:center;">
+    <% if (settings.top_banner_image) { %><img src="/uploads/<%= settings.top_banner_image %>" alt="Top banner cover" style="width:160px; height:90px; object-fit:cover; border-radius:8px; display:block;"><% } %>
+    <form method="post" action="/settings/top-banner/image" enctype="multipart/form-data" class="inline-form" style="gap:8px; flex-wrap:wrap;">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp" style="max-width:220px;">
+      <button class="btn btn-secondary btn-sm"><%= settings.top_banner_image ? 'Replace cover photo' : 'Upload cover photo' %></button>
+      <% if (settings.top_banner_image) { %><label class="muted" style="font-size:12px; margin:0;"><input type="checkbox" name="remove" value="1"> remove</label><% } %>
+    </form>
+  </div>
+  <p class="muted" style="margin-top:-6px;">The cover photo runs across the top of the banner, cropped to a wide strip - landscape photos work best.</p>
   <form method="post" action="/settings/top-banner">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label>Show

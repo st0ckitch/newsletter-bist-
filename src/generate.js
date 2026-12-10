@@ -139,6 +139,18 @@ async function ensureHouseLogosUploaded(houses, warnings) {
 // clients need full URLs - and '' for the in-panel preview, so preview
 // images and fonts resolve relative to the panel itself and work on any
 // host even before APP_BASE_URL is configured.
+// The top banner's cover photo: its URL (the CDN copy once uploaded) and size.
+function topBannerImage(baseUrl) {
+  const file = getSetting('top_banner_image');
+  if (!file) return { imageUrl: null, imageW: 0, imageH: 0 };
+  const size = uploadSize(file);
+  return {
+    imageUrl: getSetting('top_banner_image_mailchimp_url') || `${baseUrl}/uploads/${file}`,
+    imageW: size ? size.w : 0,
+    imageH: size ? size.h : 0,
+  };
+}
+
 function buildRenderData(data, { placeholders = false, editable = false, csrf = '', baseUrl = publicBaseUrl() } = {}) {
   const articles = data.news.map((n) => ({
     id: n.id,
@@ -186,6 +198,7 @@ function buildRenderData(data, { placeholders = false, editable = false, csrf = 
     // In the email when switched on; as a template, only in the preview
     // with section highlights.
     topBanner: {
+      ...topBannerImage(baseUrl),
       state: getSetting('top_banner_state'),
       kicker: getSetting('top_banner_kicker'),
       title: getSetting('top_banner_title'),
@@ -331,6 +344,20 @@ async function generateIssue({ weekStart, trigger = 'manual' } = {}) {
       setSetting('masthead_photo_mailchimp_url', url);
     } catch (err) {
       warnings.push(`The masthead background image could not be uploaded to Mailchimp: ${err.message}`);
+    }
+  }
+  const bannerImage = getSetting('top_banner_image');
+  if (
+    mailchimp.isConfigured() &&
+    bannerImage &&
+    getSetting('top_banner_state') === 'on' &&
+    !getSetting('top_banner_image_mailchimp_url')
+  ) {
+    try {
+      const buffer = fs.readFileSync(path.join(config.uploadDir, bannerImage));
+      setSetting('top_banner_image_mailchimp_url', await mailchimp.uploadFile(bannerImage, buffer));
+    } catch (err) {
+      warnings.push(`The top banner photo could not be uploaded to Mailchimp: ${err.message}`);
     }
   }
 

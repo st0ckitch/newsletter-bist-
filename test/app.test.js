@@ -2574,9 +2574,28 @@ test('top banner: a template in the preview only, in the email once switched on'
   assert.match(email, /WEDNESDAYS 15:30|Wednesdays 15:30/);
   assert.match(email, /href="https:\/\/example\.com\/form"[^>]*>Sign up/);
   assert.doesNotMatch(email, /TEMPLATE - shown in the preview only/);
+  // A cover photo, cropped to a wide strip, runs across the top - in the
+  // festive cream, pine and cranberry colours.
+  const sharp = require('sharp');
+  const config = require('../src/config');
+  const { getSetting } = require('../src/db');
+  const tall = await sharp({ create: { width: 600, height: 800, channels: 3, background: '#c9a27e' } }).png().toBuffer();
+  const form = new FormData();
+  form.append('_csrf', csrf);
+  form.append('image', new Blob([tall], { type: 'image/png' }), 'studio.png');
+  const up = await fetch(base + '/settings/top-banner/image', { method: 'POST', headers: { cookie: cookies }, body: form, redirect: 'manual' });
+  assert.strictEqual(up.status, 302);
+  const cover = getSetting('top_banner_image');
+  const meta = await sharp(fs.readFileSync(path.join(config.uploadDir, cover))).metadata();
+  assert.deepStrictEqual([meta.width, meta.height, meta.format], [1200, 675, 'jpeg'], 'cropped to a 16:9 cover');
+  const withCover = await (await get('/newsletter/export.html')).text();
+  assert.ok(withCover.indexOf(`/uploads/${cover}`) > 0 && withCover.indexOf(`/uploads/${cover}`) < withCover.indexOf('Clay Club'), 'photo above the title');
+  assert.match(withCover, /bgcolor="#fbf7f1"/);
+  assert.match(withCover, /bgcolor="#2f5d50"[^>]*>\s*<a [^>]*>Sign up/);
   // Off: nowhere.
   await post('/settings/top-banner', { state: 'off' });
   assert.doesNotMatch(await (await get('/newsletter/preview.html')).text(), /Clay Club/);
+  fs.rmSync(path.join(config.uploadDir, cover), { force: true });
   db.prepare("DELETE FROM settings WHERE key LIKE 'top_banner_%'").run();
 });
 

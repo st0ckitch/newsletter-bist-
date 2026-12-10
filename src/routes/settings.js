@@ -1,5 +1,9 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const cron = require('node-cron');
+const sharp = require('sharp');
 const { allSettings, getSetting, setSetting } = require('../db');
 const { requireManager, csrfOk } = require('../auth');
 const { upload, isRealImage, removeFiles, shrinkUpload } = require('../uploads');
@@ -87,6 +91,50 @@ router.post('/settings/top-banner', requireManager, (req, res) => {
     if (typeof req.body[field] === 'string') setSetting(`top_banner_${field}`, req.body[field].trim().slice(0, max));
   }
   res.redirect('/settings?banner=1#top-banner');
+});
+
+// The top banner's cover photo: cropped to a wide 16:9 banner (keeping the
+// busiest part of the picture) and saved as a JPEG; the CDN copy refreshes
+// on the next generation. A multipart route, so the CSRF token is checked
+// after multer has read the body (see MULTIPART_PATHS in auth.js).
+router.post('/settings/top-banner/image', requireManager, (req, res, next) => {
+  upload.single('image')(req, res, async (err) => {
+    const cleanup = () => removeFiles(req.file ? [req.file.filename] : []);
+    const fail = (message) => {
+      cleanup();
+      res.status(400).render('settings', { ...settingsLocals(), errors: [message] });
+    };
+    if (err) return fail(err.message);
+    if (!csrfOk(req)) {
+      cleanup();
+      return res.status(403).send('Invalid CSRF token. Go back, reload the page and try again.');
+    }
+    const old = getSetting('top_banner_image');
+    if (req.body.remove === '1') {
+      cleanup();
+      if (old) removeFiles([old]);
+      setSetting('top_banner_image', '');
+      setSetting('top_banner_image_mailchimp_url', '');
+      return res.redirect('/settings?banner=1#top-banner');
+    }
+    if (!req.file || !isRealImage(req.file)) return fail('Choose a photo (JPEG, PNG or WebP) for the top banner.');
+    try {
+      const out = await sharp(path.join(config.uploadDir, req.file.filename))
+        .rotate()
+        .resize(1200, 675, { fit: 'cover', position: sharp.strategy.attention })
+        .jpeg({ quality: 82, mozjpeg: true })
+        .toBuffer();
+      const name = `${crypto.randomBytes(16).toString('hex')}.jpg`;
+      fs.writeFileSync(path.join(config.uploadDir, name), out);
+      cleanup();
+      if (old) removeFiles([old]);
+      setSetting('top_banner_image', name);
+      setSetting('top_banner_image_mailchimp_url', '');
+      res.redirect('/settings?banner=1#top-banner');
+    } catch (e) {
+      next(e);
+    }
+  });
 });
 
 // The storage tidy-up (src/storage.js) now instead of waiting for the night.
