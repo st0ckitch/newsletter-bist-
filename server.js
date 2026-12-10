@@ -178,6 +178,28 @@ function bannerMasterclassDetails() {
 }
 bannerMasterclassDetails();
 
+// One-off, 10 Dec 2026: the masterclass is on Tuesday 15 December at 17:00.
+// The date and time replace the "[to be confirmed]" lines (a saved details
+// text keeps its other lines; unsaved, the new default in src/db.js shows),
+// and the banner goes into the email - the 14 December issue is the last one
+// before the masterclass - unless someone switched it off.
+function bannerDateTime() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_date_time';
+  if (getSetting(key)) return;
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'top_banner_details'").get();
+  if (row) {
+    const next = row.value
+      .replace(/^(Dates?:[ \t]*)\[to be confirmed\][ \t]*$/im, (_, label) => `${label}Tuesday, 15 December`)
+      .replace(/^(Time:[ \t]*)\[to be confirmed\][ \t]*$/im, (_, label) => `${label}17:00`);
+    if (next !== row.value) setSetting('top_banner_details', next);
+  }
+  if (getSetting('top_banner_state') === 'template') setSetting('top_banner_state', 'on');
+  setSetting(key, 'done');
+  console.log(`[banner] Masterclass on Tuesday 15 December at 17:00; banner: ${getSetting('top_banner_state')}.`);
+}
+bannerDateTime();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

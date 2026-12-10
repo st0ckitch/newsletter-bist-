@@ -2513,7 +2513,7 @@ test('staff photos from the school website become headshots - clear matches save
   }
 });
 
-test('spotlight (S): one story in BIST yellow above Join Circle, for its issue only', async () => {
+test('spotlight (S): one story in BIST yellow below Join Circle, for its issue only', async () => {
   const { generationWeekStart } = require('../src/appweek');
   const { getSetting } = require('../src/db');
   const week = generationWeekStart();
@@ -2531,7 +2531,7 @@ test('spotlight (S): one story in BIST yellow above Join Circle, for its issue o
     assert.strictEqual(db.prepare('SELECT slot FROM news WHERE id = ?').get(id).slot, 'S');
     const email = await (await get('/newsletter/export.html')).text();
     const at = email.indexOf('Spotlight Survey Story');
-    assert.ok(at > 0 && at < email.indexOf('Join Circle in two minutes'), `above Join Circle (story ${at}, join ${email.indexOf('Join Circle in two minutes')})`);
+    assert.ok(email.indexOf('Join Circle in two minutes') > 0 && at > email.indexOf('Join Circle in two minutes'), `below Join Circle (story ${at}, join ${email.indexOf('Join Circle in two minutes')})`);
     assert.strictEqual(email.split('Spotlight Survey Story').length, 2, 'shown once - moved, not copied');
     assert.match(email, /IN THE SPOTLIGHT · WHOLE SCHOOL/);
     assert.match(email, /bgcolor="#f5b921"/);
@@ -2556,6 +2556,10 @@ test('top banner: a template in the preview only, in the email once switched on'
   assert.match(preview, /FOR CIRCLE MEMBERS · REGISTRATION OPEN/);
   const at = preview.indexOf('Ceramics Masterclass');
   assert.ok(at > preview.indexOf('Upcoming Events') && at < preview.indexOf('Join Circle in two minutes'), 'after the calendar and the principal, right before Join Circle');
+  // Nothing in between: the (empty) Spotlight waits below Join Circle.
+  assert.ok(preview.indexOf('Spotlight - full width in yellow') > preview.indexOf('Join Circle in two minutes'), 'Spotlight below Join Circle');
+  assert.match(preview, /Tuesday, 15 December/);
+  assert.match(preview, />17:00</);
   assert.match(preview, /href="https:\/\/forms\.gle\/[\w-]+"[^>]*>Register now/);
   // ...but never in the email.
   assert.doesNotMatch(await (await get('/newsletter/export.html')).text(), /Ceramics Masterclass/);
@@ -2592,7 +2596,7 @@ test('top banner: a template in the preview only, in the email once switched on'
   const cover = getSetting('top_banner_image');
   const meta = await sharp(fs.readFileSync(path.join(config.uploadDir, cover))).metadata();
   assert.deepStrictEqual([meta.width, meta.height, meta.format], [600, 338, 'jpeg'], 'a portrait photo is cropped to 16:9');
-  // A wide designed header (4:1) is kept whole, at most 1300px wide.
+  // A wide designed header (4:1) is kept whole, at most 1200px wide.
   const wide = await sharp({ create: { width: 1600, height: 400, channels: 3, background: '#0d1b3e' } }).png().toBuffer();
   const wideForm = new FormData();
   wideForm.append('_csrf', csrf);
@@ -2600,7 +2604,7 @@ test('top banner: a template in the preview only, in the email once switched on'
   await fetch(base + '/settings/top-banner/image', { method: 'POST', headers: { cookie: cookies }, body: wideForm, redirect: 'manual' });
   const header = getSetting('top_banner_image');
   const headerMeta = await sharp(fs.readFileSync(path.join(config.uploadDir, header))).metadata();
-  assert.deepStrictEqual([headerMeta.width, headerMeta.height], [1300, 325], 'a wide header is not cropped');
+  assert.deepStrictEqual([headerMeta.width, headerMeta.height], [1200, 300], 'a wide header is not cropped');
   assert.ok(!fs.existsSync(path.join(config.uploadDir, cover)), 'the replaced cover is removed');
   const withCover = await (await get('/newsletter/export.html')).text();
   assert.ok(withCover.indexOf(`/uploads/${header}`) > 0 && withCover.indexOf(`/uploads/${header}`) < withCover.indexOf('Clay Club'), 'picture above the title');

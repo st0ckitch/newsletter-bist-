@@ -4,14 +4,15 @@
 // left column (D/F/H), Secondary and Foundation share the right (E/G/I);
 // then the full-width sections follow in order - Whole School (W), Sixth
 // Form (X) and Co-Curricular (Y). The Spotlight (S) is for the one story a
-// week that every parent must see: full width in BIST yellow, right under
-// the calendar and the principal's message, above Join Circle. It is empty
-// unless the layout team moves a story there, so it lasts one issue.
+// week that every parent must see: full width in BIST yellow, high up -
+// after the calendar, the principal's message, the announcement banner and
+// Join Circle. It is empty unless the layout team moves a story there, so it
+// lasts one issue.
 const SLOT_LABELS = {
   A: 'A - Header & quote of the week (fixed)',
   B: 'B - Upcoming events · left column (fixed)',
   C: "C - Principal's message · right column (fixed)",
-  S: 'S - Spotlight · full width in yellow, above Join Circle',
+  S: 'S - Spotlight · full width in yellow, below Join Circle',
   W: 'W - Whole School · full width, under the columns',
   D: 'D - Primary · left column, top',
   E: 'E - Secondary/Foundation · right column, top',

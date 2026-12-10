@@ -609,7 +609,7 @@ function renderArticle(article, barColor, slotLetter, editable) {
 }
 
 // The Spotlight (S): a story every parent should see this week, full width
-// in BIST yellow under the calendar and the principal's message, above Join
+// in BIST yellow, high up - right after the announcement banner and Join
 // Circle. The text sits on a white panel inside the yellow frame, so it and
 // its links read as easily as in any other story.
 const SPOTLIGHT_TEXT_W = FULL_W - 12 - 28; // 6px yellow frame + 14px padding => 612
@@ -1199,7 +1199,7 @@ function renderNewsletter(data) {
   const spotlightHtml = inSpotlight.length
     ? inSpotlight.map((a) => renderSpotlight(a, placeholders ? 'S' : null, editable)).join('')
     : placeholders
-      ? placeholderBox('S', 'Spotlight - full width in yellow, above Join Circle', 'Move a story here to put it in front of every parent - for that issue only.')
+      ? placeholderBox('S', 'Spotlight - full width in yellow, below Join Circle', 'Move a story here to put it in front of every parent - for that issue only.')
       : '';
   const rightColumn = columnHtml(RIGHT_SLOTS, articles, articleHtml, placeholders);
 
@@ -1319,11 +1319,12 @@ ${fontFaceCss(fontBase)}
             <td class="col" width="${COL_W}" valign="top">${principalHtml ? `<div class="desk-principal">${principalHtml}</div>` : '&nbsp;'}</td>
           </tr>
         </table>
-        ${spotlightHtml}
-        <!-- The announcement banner, then the Circle invitation right after it
-             (the masterclass it announces is for Circle members). -->
+        <!-- Right after the calendar and the principal's message: the
+             announcement banner, then the Circle invitation (the masterclass
+             it announces is for Circle members), then the Spotlight. -->
         ${renderTopBanner(data.topBanner, placeholders)}
         ${renderJoinCircleBlock(data.partners, placeholders, data.joinCircleHidden)}
+        ${spotlightHtml}
         ${renderHousePointsBlock(data.houses, placeholders, data.housePointsHidden)}
         ${renderMenusBlock(data.menus, placeholders)}
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">

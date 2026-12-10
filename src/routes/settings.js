@@ -93,7 +93,8 @@ router.post('/settings/top-banner', requireManager, (req, res) => {
   res.redirect('/settings?banner=1#top-banner');
 });
 
-// The top banner's cover picture, saved as a JPEG at most 1300px wide. A wide
+// The top banner's cover picture, saved as a JPEG at most 1200px wide (the
+// size the storage tidy-up keeps pictures to, so it is never re-encoded). A wide
 // picture (a designed header, 4:1) is used whole; anything taller than 16:9
 // is cropped to a 16:9 strip around its busiest part, so a portrait photo
 // does not tower over the banner. The CDN copy refreshes on the next
@@ -123,7 +124,7 @@ router.post('/settings/top-banner/image', requireManager, (req, res, next) => {
     try {
       const upright = await sharp(path.join(config.uploadDir, req.file.filename)).rotate().toBuffer();
       const { width, height } = await sharp(upright).metadata();
-      const w = Math.min(width, 1300);
+      const w = Math.min(width, 1200);
       const out = await (height * 16 > width * 9
         ? sharp(upright).resize(w, Math.round((w * 9) / 16), { fit: 'cover', position: sharp.strategy.attention })
         : sharp(upright).resize({ width: w })
