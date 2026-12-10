@@ -112,6 +112,20 @@ function bannerCourseToMasterclass() {
 }
 bannerCourseToMasterclass();
 
+// One-off, 10 Dec 2026: the masterclass form's published link. A link still
+// saved as the old draft-form address follows; any other saved link stays.
+function bannerFormLink() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_form_link';
+  if (getSetting(key)) return;
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'top_banner_url'").get();
+  if (row && row.value === 'https://docs.google.com/forms/d/1VbrkT0ZewRRmnE_J-JidEHbC7ddIE_zy1VUNNojvTAQ/viewform') {
+    setSetting('top_banner_url', 'https://forms.gle/4LKpq5hNg5bUiDAA8');
+  }
+  setSetting(key, row ? 'checked saved link' : 'default');
+}
+bannerFormLink();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

@@ -333,7 +333,7 @@ const SETTING_DEFAULTS = {
   top_banner_text: '[Two or three sentences about the masterclass will go here - what participants will make and learn.]',
   top_banner_details: 'Date: [to be confirmed]\nTime: [to be confirmed]\nPlace: [to be confirmed]\nFor: [to be confirmed]',
   top_banner_button: 'Register now',
-  top_banner_url: 'https://docs.google.com/forms/d/1VbrkT0ZewRRmnE_J-JidEHbC7ddIE_zy1VUNNojvTAQ/viewform',
+  top_banner_url: 'https://forms.gle/4LKpq5hNg5bUiDAA8',
   top_banner_note: '[Places are limited - registration closes on ...]',
   // Its cover photo (a file in uploads) and the Mailchimp CDN copy of it.
   top_banner_image: '',

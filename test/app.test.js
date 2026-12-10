@@ -2552,7 +2552,7 @@ test('top banner: a template in the preview only, in the email once switched on'
   let preview = await (await get('/newsletter/preview.html')).text();
   assert.match(preview, /TEMPLATE - shown in the preview only/);
   assert.ok(preview.indexOf('Ceramics Masterclass') > 0 && preview.indexOf('Ceramics Masterclass') < preview.indexOf('Upcoming Events'), 'at the top');
-  assert.match(preview, /href="https:\/\/docs\.google\.com\/forms\/d\/[\w-]+\/viewform"[^>]*>Register now/);
+  assert.match(preview, /href="https:\/\/forms\.gle\/[\w-]+"[^>]*>Register now/);
   // ...but never in the email.
   assert.doesNotMatch(await (await get('/newsletter/export.html')).text(), /Ceramics Masterclass/);
 
