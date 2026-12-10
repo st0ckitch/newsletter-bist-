@@ -301,8 +301,9 @@ function renderTopBanner(banner, placeholders) {
       const at = line.indexOf(':');
       return at > 0 ? { label: line.slice(0, at).trim(), value: line.slice(at + 1).trim() } : { label: '', value: line };
     });
-  const fact = (f) => `
-          <td class="tb-cell" width="50%" valign="top" style="padding:0 4px 8px 4px;">
+  // Two cards to a row; an odd last card takes the whole row.
+  const fact = (f, full) => `
+          <td class="tb-cell"${full ? ' colspan="2" width="100%"' : ' width="50%"'} valign="top" style="padding:0 4px 8px 4px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${NY_MINT}" style="border-collapse:separate; background:${NY_MINT}; border:1px solid ${NY_MINT_LINE}; border-radius:10px;">
               <tr><td style="padding:10px 14px;">
                 ${f.label ? `<p style="margin:0 0 3px 0; font-family:${SANS}; font-size:10px; font-weight:800; letter-spacing:2px; color:${NY_BERRY};">${escapeHtml(f.label.toUpperCase())}</p>` : ''}
@@ -312,9 +313,7 @@ function renderTopBanner(banner, placeholders) {
           </td>`;
   let factRows = '';
   for (let i = 0; i < facts.length; i += 2) {
-    factRows += `<tr class="tb-row">${fact(facts[i])}${
-      facts[i + 1] ? fact(facts[i + 1]) : '<td class="tb-cell tb-fill" width="50%" style="padding:0 4px 8px 4px;">&nbsp;</td>'
-    }</tr>`;
+    factRows += `<tr class="tb-row">${facts[i + 1] ? fact(facts[i]) + fact(facts[i + 1]) : fact(facts[i], true)}</tr>`;
   }
   const button = url
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:separate; margin:6px 0 0 0;">

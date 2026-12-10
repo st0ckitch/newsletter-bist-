@@ -332,9 +332,9 @@ const SETTING_DEFAULTS = {
   top_banner_kicker: 'For Circle members · Registration open',
   top_banner_title: 'Ceramics Masterclass',
   top_banner_text:
-    'A festive ceramics masterclass for Circle members at Atinati Ceramics (ათინათი). Shape your own plate or New Year ornament from clay, and take your creation home with you at the end.',
+    'Dear Parents,\n\nWe are excited to invite our Circle community members to a festive Ceramics Masterclass hosted at Atinati Ceramics.\n\nDuring this 2-hour workshop, participants will gain both theoretical knowledge and hands-on practical experience in working with clay. With guidance from a professional instructor, you will have the opportunity to sculpt your own plate or New Year ornaments and paint them yourself. Your finished creations will be ready for pickup from the studio one week after the masterclass.',
   top_banner_details:
-    'Date: Tuesday, 15 December\nTime: 17:00\nPlace: Atinati Ceramics, 15 Vakhtang Kotetishvili St, Tbilisi\nFor: Circle members',
+    'Date: Tuesday, 15 December\nTime: 17:00 (Duration: 2 hours)\nLocation: Atinati Ceramics, 15 Vakhtang Kotetishvili St, Tbilisi\nWho can join: Circle members\nPickup: Finished items will be ready to collect from the studio in 1 week',
   top_banner_button: 'Register now',
   top_banner_url: 'https://forms.gle/4LKpq5hNg5bUiDAA8',
   top_banner_note: 'Not in Circle yet? Joining takes two minutes - see "Join Circle" just below.',

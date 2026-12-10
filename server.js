@@ -200,6 +200,20 @@ function bannerDateTime() {
 }
 bannerDateTime();
 
+// One-off, 10 Dec 2026: the masterclass banner takes the invitation text
+// written for it ("Dear Parents, ...") and its event details - date, time
+// and length, place, who can join, pickup - as the new defaults in
+// src/db.js. Asked for explicitly, so it replaces whatever is saved.
+function bannerInvitationText() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_invitation_text';
+  if (getSetting(key)) return;
+  db.prepare("DELETE FROM settings WHERE key IN ('top_banner_text', 'top_banner_details')").run();
+  setSetting(key, 'done');
+  console.log('[banner] Invitation text and event details in place.');
+}
+bannerInvitationText();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

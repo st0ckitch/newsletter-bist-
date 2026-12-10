@@ -2559,7 +2559,10 @@ test('top banner: a template in the preview only, in the email once switched on'
   // Nothing in between: the (empty) Spotlight waits below Join Circle.
   assert.ok(preview.indexOf('Spotlight - full width in yellow') > preview.indexOf('Join Circle in two minutes'), 'Spotlight below Join Circle');
   assert.match(preview, /Tuesday, 15 December/);
-  assert.match(preview, />17:00</);
+  assert.match(preview, />17:00 \(Duration: 2 hours\)</);
+  assert.match(preview, />Dear Parents,<\/p>/, 'the greeting is its own paragraph');
+  assert.match(preview, /WHO CAN JOIN/);
+  assert.match(preview, /colspan="2" width="100%"[^>]*>[\s\S]{0,600}?PICKUP/, 'the fifth card takes the whole row');
   assert.match(preview, /href="https:\/\/forms\.gle\/[\w-]+"[^>]*>Register now/);
   // ...but never in the email.
   assert.doesNotMatch(await (await get('/newsletter/export.html')).text(), /Ceramics Masterclass/);
