@@ -132,13 +132,11 @@ hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
   color: var(--side-ink); border-right: 1px solid var(--side-line);
   overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.15) transparent;
 }
+/* On short screens the sidebar scrolls; its parts never squash. */
+.sidebar > * { flex-shrink: 0; }
 .sidebar-top { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 4px 6px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; color: var(--side-ink-strong); }
-.brand-mark {
-  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
-  background: linear-gradient(145deg, #f0c46e, #c98f2c); color: #13234a; font-weight: 800; font-size: 19px;
-  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.15), 0 6px 18px -8px rgba(224, 173, 75, 0.7);
-}
+.brand-crest { display: block; width: auto; height: 40px; flex: none; filter: drop-shadow(0 4px 12px rgba(224, 173, 75, 0.22)); }
 .brand-text { display: flex; flex-direction: column; font-weight: 800; letter-spacing: 3px; font-size: 16px; line-height: 1.05; }
 .brand-text small { color: var(--accent); font-size: 10.5px; letter-spacing: 2.5px; font-weight: 600; margin-top: 3px; text-transform: uppercase; }
 .sidebar .sidebar-close { display: none; }
@@ -175,7 +173,7 @@ kbd {
 .issue-pill.is-due .issue-pill-count { color: #ffd27a; }
 .issue-pill.is-built .issue-pill-ico { background: rgba(111, 209, 160, 0.16); color: #7fe0ae; }
 
-.side-nav { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.side-nav { display: flex; flex-direction: column; gap: 14px; flex: 1 0 auto; }
 .nav-label { margin: 0 0 4px 0; padding: 0 10px; font-size: 10.5px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(185, 195, 218, 0.55); }
 .nav-group { display: flex; flex-direction: column; gap: 2px; }
 .nav-link {
@@ -626,7 +624,7 @@ html[data-theme='dark'] .toast { background: #e9edf7; color: #10203f; }
     backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--side-line);
   }
   .mobilebar .icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
-  .brand-compact .brand-mark { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+  .brand-compact .brand-crest { height: 30px; }
   .brand-compact .brand-text { font-size: 15px; }
   .container { padding: 22px 20px 56px 20px; }
 }
