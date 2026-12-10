@@ -214,6 +214,21 @@ function bannerInvitationText() {
 }
 bannerInvitationText();
 
+// One-off, 10 Dec 2026: participants make a plate or 3 New Year ornaments.
+// The new default in src/db.js says so; a saved text gets the "3" too.
+function bannerThreeOrnaments() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_three_ornaments';
+  if (getSetting(key)) return;
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'top_banner_text'").get();
+  if (row && row.value.includes('plate or New Year ornaments')) {
+    setSetting('top_banner_text', row.value.replace('plate or New Year ornaments', 'plate or 3 New Year ornaments'));
+  }
+  setSetting(key, 'done');
+  console.log('[banner] A plate or 3 New Year ornaments.');
+}
+bannerThreeOrnaments();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

@@ -2561,6 +2561,7 @@ test('top banner: a template in the preview only, in the email once switched on'
   assert.match(preview, /Tuesday, 15 December/);
   assert.match(preview, />17:00 \(Duration: 2 hours\)</);
   assert.match(preview, />Dear Parents,<\/p>/, 'the greeting is its own paragraph');
+  assert.match(preview, /sculpt your own plate or 3 New Year ornaments/);
   assert.match(preview, /WHO CAN JOIN/);
   assert.match(preview, /colspan="2" width="100%"[^>]*>[\s\S]{0,600}?PICKUP/, 'the fifth card takes the whole row');
   assert.match(preview, /href="https:\/\/forms\.gle\/[\w-]+"[^>]*>Register now/);
