@@ -266,6 +266,41 @@ async function trimHouseLogos() {
 }
 trimHouseLogos().catch((err) => console.error('[houses] Logo trim failed:', err.message));
 
+// One-off, 10 Dec 2026: the sponsors' logos close the "BIST Christmas Market
+// 2026" story (this week's Spotlight) as a full-width strip under its
+// photos - a picture that wide is laid out as a strip, never paired.
+function christmasMarketSponsors() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_christmas_market_sponsors';
+  if (getSetting(key)) return;
+  const story = db
+    .prepare(
+      `SELECT id FROM news WHERE title LIKE '%Christmas Market%' AND week_start >= '2026-12-07'
+       ORDER BY (slot = 'S') DESC, week_start, id DESC LIMIT 1`
+    )
+    .get();
+  if (!story) {
+    setSetting(key, 'story not found');
+    console.log('[spotlight] Christmas Market story not found - sponsor strip not added.');
+    return;
+  }
+  const name = `${crypto.randomBytes(16).toString('hex')}.png`;
+  try {
+    fs.copyFileSync(path.join(__dirname, 'assets', 'spotlight', 'christmas-market-sponsors.png'), path.join(config.uploadDir, name));
+    db.prepare('INSERT INTO photos (news_id, filename, original_name, mime, normalized) VALUES (?, ?, ?, ?, 1)').run(
+      story.id,
+      name,
+      'christmas-market-sponsors.png',
+      'image/png'
+    );
+    setSetting(key, `story ${story.id}`);
+    console.log(`[spotlight] Sponsor strip added to the Christmas Market story (${story.id}).`);
+  } catch (err) {
+    console.error('[spotlight] Sponsor strip not added:', err.message);
+  }
+}
+christmasMarketSponsors();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

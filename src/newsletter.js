@@ -511,7 +511,7 @@ function renderPhotos(photos, editable, wide, rowWidth = 0) {
   const rowW = rowWidth || (wide ? FULL_CARD_TEXT_W : CARD_TEXT_W);
   const maxH = wide || rowWidth ? Math.ceil(rowW * 0.75) : 300;
   let first = true;
-  const row = (items) => {
+  const row = (items, gapAbove) => {
     const ratios = items.map(photoRatio);
     const gaps = PHOTO_GAP * (items.length - 1);
     // One shared height: what fills the row, unless that is too tall - then
@@ -539,7 +539,7 @@ function renderPhotos(photos, editable, wide, rowWidth = 0) {
     );
     const gapCell = `
         <td width="${PHOTO_GAP}" style="width:${pct(PHOTO_GAP)}; padding:0; font-size:0; line-height:0;">&nbsp;</td>`;
-    const margin = first ? 10 : 8;
+    const margin = gapAbove || (first ? 10 : 8);
     first = false;
     return `
     <table role="presentation" class="ph-row" align="center" width="${total}" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:${total}px; max-width:100%; margin:${margin}px auto 0 auto;">
@@ -547,14 +547,20 @@ function renderPhotos(photos, editable, wide, rowWidth = 0) {
       </tr>
     </table>`;
   };
+  // A picture far wider than a photo (over 3:1 - a banner, a row of sponsor
+  // logos) is a strip: it closes the story on its own full-width row, after
+  // the photos, and never pairs up with one.
+  const isStrip = (p) => photoRatio(p) > 3;
+  const strips = photos.filter(isStrip);
   // The layout follows the count: an odd number leads with one photo on its
   // own and pairs the rest; an even number pairs up completely - so two
   // photos sit side by side in one row and no photo is left alone in a
   // half-empty row.
-  const list = [...photos];
+  const list = photos.filter((p) => !isStrip(p));
   let html = '';
   if (list.length % 2 === 1) html += row([list.shift()]);
   for (let i = 0; i < list.length; i += 2) html += row([list[i], list[i + 1]]);
+  for (const strip of strips) html += row([strip], 16);
   return html;
 }
 
