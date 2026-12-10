@@ -79,6 +79,39 @@ function seedTopBannerCover() {
 }
 seedTopBannerCover();
 
+// One-off, 10 Dec 2026: the ceramics course became a masterclass. Top banner
+// texts still at the old defaults give way to the new ones (src/db.js); texts
+// someone already edited under Settings have "course" swapped. Runs once.
+function bannerCourseToMasterclass() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_masterclass';
+  if (getSetting(key)) return;
+  const oldDefaults = {
+    kicker: 'New course · Registration open',
+    title: 'Ceramics Course',
+    text: '[Two or three sentences about the course will go here - what students will make and learn.]',
+    details: 'Dates: [to be confirmed]\nTime: [to be confirmed]\nPlace: [to be confirmed]\nFor: [to be confirmed]',
+  };
+  let changed = 0;
+  for (const [field, old] of Object.entries(oldDefaults)) {
+    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(`top_banner_${field}`);
+    if (!row) continue;
+    if (row.value.replace(/\r\n/g, '\n') === old) {
+      db.prepare('DELETE FROM settings WHERE key = ?').run(`top_banner_${field}`);
+      changed += 1;
+      continue;
+    }
+    const next = row.value.replace(/\bCourse\b/g, 'Masterclass').replace(/\bcourse\b/g, 'masterclass');
+    if (next !== row.value) {
+      setSetting(`top_banner_${field}`, next);
+      changed += 1;
+    }
+  }
+  setSetting(key, String(changed));
+  console.log(`[banner] Course -> masterclass: ${changed} saved text(s) updated, the rest follow the new defaults.`);
+}
+bannerCourseToMasterclass();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

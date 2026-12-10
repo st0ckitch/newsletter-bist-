@@ -2551,10 +2551,10 @@ test('top banner: a template in the preview only, in the email once switched on'
   // As a template it shows at the very top of the preview, labelled...
   let preview = await (await get('/newsletter/preview.html')).text();
   assert.match(preview, /TEMPLATE - shown in the preview only/);
-  assert.ok(preview.indexOf('Ceramics Course') > 0 && preview.indexOf('Ceramics Course') < preview.indexOf('Upcoming Events'), 'at the top');
+  assert.ok(preview.indexOf('Ceramics Masterclass') > 0 && preview.indexOf('Ceramics Masterclass') < preview.indexOf('Upcoming Events'), 'at the top');
   assert.match(preview, /href="https:\/\/docs\.google\.com\/forms\/d\/[\w-]+\/viewform"[^>]*>Register now/);
   // ...but never in the email.
-  assert.doesNotMatch(await (await get('/newsletter/export.html')).text(), /Ceramics Course/);
+  assert.doesNotMatch(await (await get('/newsletter/export.html')).text(), /Ceramics Masterclass/);
 
   // Settings edits the texts and switches it into the email.
   assert.match(await (await get('/settings')).text(), /id="top-banner"/);
