@@ -816,8 +816,9 @@ test('band articles get wide photos; head-of-grade portrait sits at the top; 4-p
   assert.strictEqual((twoCard.match(/class="ph-one"/g) || []).length, 0, 'even counts have no lone photo');
   assert.strictEqual((twoCard.match(/class="ph-two"/g) || []).length, 2, 'two photos share one row');
   db.prepare("DELETE FROM news WHERE title = 'Two Photo Story'").run();
-  // A picture far wider than a photo (a row of sponsor logos) closes the
-  // story as a full-width strip and never pairs up with a photo.
+  // A picture far wider than a photo (a row of sponsor logos) gets its own
+  // full-width row right after the text, before the photos, and never pairs
+  // up with one.
   await mp('/news', { title: 'Strip Story', body: 'Thanks to our sponsors.', section: 'whole_school' }, [
     ['photos', await png(2000, 108, '#ffffff'), 'sponsors.png'],
     ['photos', imgT, 's1.png'],
@@ -827,7 +828,7 @@ test('band articles get wide photos; head-of-grade portrait sits at the top; 4-p
   const stripStart = preview4.indexOf('Strip Story');
   const stripCard = preview4.slice(stripStart, stripStart + 6000);
   assert.strictEqual((stripCard.match(/class="ph-two"/g) || []).length, 2, 'the two photos pair up');
-  assert.match(stripCard, /class="ph-two"[\s\S]*class="ph-one" width="622" height="34"/, 'the strip comes last, full width');
+  assert.match(stripCard, /Thanks to our sponsors\.[\s\S]*class="ph-one" width="622" height="34"[\s\S]*class="ph-two"/, 'text, then the strip, then the photos');
   db.prepare("DELETE FROM news WHERE title = 'Strip Story'").run();
 
   // Content photos are capped at 4: a fifth is refused outright by the form...

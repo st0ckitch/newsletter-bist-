@@ -548,19 +548,23 @@ function renderPhotos(photos, editable, wide, rowWidth = 0) {
     </table>`;
   };
   // A picture far wider than a photo (over 3:1 - a banner, a row of sponsor
-  // logos) is a strip: it closes the story on its own full-width row, after
-  // the photos, and never pairs up with one.
+  // logos) is a strip: it gets its own full-width row straight after the
+  // text, before the photos, and never pairs up with one.
   const isStrip = (p) => photoRatio(p) > 3;
-  const strips = photos.filter(isStrip);
+  let html = '';
+  for (const strip of photos.filter(isStrip)) html += row([strip]);
+  const gap = html ? 14 : 0;
   // The layout follows the count: an odd number leads with one photo on its
   // own and pairs the rest; an even number pairs up completely - so two
   // photos sit side by side in one row and no photo is left alone in a
   // half-empty row.
   const list = photos.filter((p) => !isStrip(p));
-  let html = '';
-  if (list.length % 2 === 1) html += row([list.shift()]);
+  if (list.length % 2 === 1) html += row([list.shift()], gap);
+  else if (list.length) {
+    html += row([list[0], list[1]], gap);
+    list.splice(0, 2);
+  }
   for (let i = 0; i < list.length; i += 2) html += row([list[i], list[i + 1]]);
-  for (const strip of strips) html += row([strip], 16);
   return html;
 }
 

@@ -266,9 +266,9 @@ async function trimHouseLogos() {
 }
 trimHouseLogos().catch((err) => console.error('[houses] Logo trim failed:', err.message));
 
-// One-off, 10 Dec 2026: the sponsors' logos close the "BIST Christmas Market
-// 2026" story (this week's Spotlight) as a full-width strip under its
-// photos - a picture that wide is laid out as a strip, never paired.
+// One-off, 10 Dec 2026: the sponsors' logos go into the "BIST Christmas
+// Market 2026" story (this week's Spotlight) as a full-width strip between
+// its text and its photos - a picture that wide is laid out as a strip.
 function christmasMarketSponsors() {
   const { getSetting, setSetting } = require('./src/db');
   const key = 'oneoff_christmas_market_sponsors';
