@@ -111,7 +111,7 @@
       <% if (settings.top_banner_image) { %><label class="muted" style="font-size:12px; margin:0;"><input type="checkbox" name="remove" value="1"> remove</label><% } %>
     </form>
   </div>
-  <p class="muted" style="margin-top:-6px;">The cover photo runs across the top of the banner, cropped to a wide strip - landscape photos work best.</p>
+  <p class="muted" style="margin-top:-6px;">The cover picture runs across the top of the banner. A wide picture (like a designed 4:1 header) is used whole; a taller photo is cropped to a 16:9 strip.</p>
   <form method="post" action="/settings/top-banner">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label>Show

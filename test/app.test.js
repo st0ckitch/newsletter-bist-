@@ -2591,15 +2591,26 @@ test('top banner: a template in the preview only, in the email once switched on'
   assert.strictEqual(up.status, 302);
   const cover = getSetting('top_banner_image');
   const meta = await sharp(fs.readFileSync(path.join(config.uploadDir, cover))).metadata();
-  assert.deepStrictEqual([meta.width, meta.height, meta.format], [1200, 675, 'jpeg'], 'cropped to a 16:9 cover');
+  assert.deepStrictEqual([meta.width, meta.height, meta.format], [600, 338, 'jpeg'], 'a portrait photo is cropped to 16:9');
+  // A wide designed header (4:1) is kept whole, at most 1300px wide.
+  const wide = await sharp({ create: { width: 1600, height: 400, channels: 3, background: '#0d1b3e' } }).png().toBuffer();
+  const wideForm = new FormData();
+  wideForm.append('_csrf', csrf);
+  wideForm.append('image', new Blob([wide], { type: 'image/png' }), 'header.png');
+  await fetch(base + '/settings/top-banner/image', { method: 'POST', headers: { cookie: cookies }, body: wideForm, redirect: 'manual' });
+  const header = getSetting('top_banner_image');
+  const headerMeta = await sharp(fs.readFileSync(path.join(config.uploadDir, header))).metadata();
+  assert.deepStrictEqual([headerMeta.width, headerMeta.height], [1300, 325], 'a wide header is not cropped');
+  assert.ok(!fs.existsSync(path.join(config.uploadDir, cover)), 'the replaced cover is removed');
   const withCover = await (await get('/newsletter/export.html')).text();
-  assert.ok(withCover.indexOf(`/uploads/${cover}`) > 0 && withCover.indexOf(`/uploads/${cover}`) < withCover.indexOf('Clay Club'), 'photo above the title');
+  assert.ok(withCover.indexOf(`/uploads/${header}`) > 0 && withCover.indexOf(`/uploads/${header}`) < withCover.indexOf('Clay Club'), 'picture above the title');
+  assert.match(withCover, /width="650" height="163"/, 'sized by its real shape');
   assert.match(withCover, /bgcolor="#fbf7f1"/);
   assert.match(withCover, /bgcolor="#2f5d50"[^>]*>\s*<a [^>]*>Sign up/);
   // Off: nowhere.
   await post('/settings/top-banner', { state: 'off' });
   assert.doesNotMatch(await (await get('/newsletter/preview.html')).text(), /Clay Club/);
-  fs.rmSync(path.join(config.uploadDir, cover), { force: true });
+  fs.rmSync(path.join(config.uploadDir, header), { force: true });
   db.prepare("DELETE FROM settings WHERE key LIKE 'top_banner_%'").run();
   if (joinVisible) setSetting('circle_join_visible', joinVisible.value);
   else db.prepare("DELETE FROM settings WHERE key = 'circle_join_visible'").run();

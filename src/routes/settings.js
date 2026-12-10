@@ -93,9 +93,11 @@ router.post('/settings/top-banner', requireManager, (req, res) => {
   res.redirect('/settings?banner=1#top-banner');
 });
 
-// The top banner's cover photo: cropped to a wide 16:9 banner (keeping the
-// busiest part of the picture) and saved as a JPEG; the CDN copy refreshes
-// on the next generation. A multipart route, so the CSRF token is checked
+// The top banner's cover picture, saved as a JPEG at most 1300px wide. A wide
+// picture (a designed header, 4:1) is used whole; anything taller than 16:9
+// is cropped to a 16:9 strip around its busiest part, so a portrait photo
+// does not tower over the banner. The CDN copy refreshes on the next
+// generation. A multipart route, so the CSRF token is checked
 // after multer has read the body (see MULTIPART_PATHS in auth.js).
 router.post('/settings/top-banner/image', requireManager, (req, res, next) => {
   upload.single('image')(req, res, async (err) => {
@@ -119,10 +121,15 @@ router.post('/settings/top-banner/image', requireManager, (req, res, next) => {
     }
     if (!req.file || !isRealImage(req.file)) return fail('Choose a photo (JPEG, PNG or WebP) for the top banner.');
     try {
-      const out = await sharp(path.join(config.uploadDir, req.file.filename))
-        .rotate()
-        .resize(1200, 675, { fit: 'cover', position: sharp.strategy.attention })
-        .jpeg({ quality: 82, mozjpeg: true })
+      const upright = await sharp(path.join(config.uploadDir, req.file.filename)).rotate().toBuffer();
+      const { width, height } = await sharp(upright).metadata();
+      const w = Math.min(width, 1300);
+      const out = await (height * 16 > width * 9
+        ? sharp(upright).resize(w, Math.round((w * 9) / 16), { fit: 'cover', position: sharp.strategy.attention })
+        : sharp(upright).resize({ width: w })
+      )
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 84, mozjpeg: true })
         .toBuffer();
       const name = `${crypto.randomBytes(16).toString('hex')}.jpg`;
       fs.writeFileSync(path.join(config.uploadDir, name), out);

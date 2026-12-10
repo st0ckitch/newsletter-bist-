@@ -68,7 +68,7 @@ function seedTopBannerCover() {
   if (getSetting('top_banner_image') || getSetting('oneoff_top_banner_cover')) return;
   const name = `${crypto.randomBytes(16).toString('hex')}.jpg`;
   try {
-    fs.copyFileSync(path.join(__dirname, 'assets', 'top-banner', 'ceramics-cover.jpg'), path.join(config.uploadDir, name));
+    fs.copyFileSync(path.join(__dirname, 'assets', 'top-banner', 'ceramics-circle-header.jpg'), path.join(config.uploadDir, name));
     setSetting('top_banner_image', name);
     setSetting('top_banner_image_mailchimp_url', '');
     setSetting('oneoff_top_banner_cover', name);
@@ -78,6 +78,33 @@ function seedTopBannerCover() {
   }
 }
 seedTopBannerCover();
+
+// One-off, 10 Dec 2026: the cover becomes the BIST x Circle header made for the
+// registration form (the masterclass is for Circle members) - in place of
+// the studio photo added above, unless someone uploaded their own since.
+function bannerCircleHeader() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_circle_header';
+  if (getSetting(key)) return;
+  const current = getSetting('top_banner_image');
+  const seeded = getSetting('oneoff_top_banner_cover');
+  if (current && current !== seeded) {
+    setSetting(key, 'kept an uploaded cover');
+    return;
+  }
+  const name = `${crypto.randomBytes(16).toString('hex')}.jpg`;
+  try {
+    fs.copyFileSync(path.join(__dirname, 'assets', 'top-banner', 'ceramics-circle-header.jpg'), path.join(config.uploadDir, name));
+    setSetting('top_banner_image', name);
+    setSetting('top_banner_image_mailchimp_url', '');
+    if (current) fs.rmSync(path.join(config.uploadDir, current), { force: true });
+    setSetting(key, name);
+    console.log('[banner] Cover is now the BIST x Circle header.');
+  } catch (err) {
+    console.error('[banner] Circle header not added:', err.message);
+  }
+}
+bannerCircleHeader();
 
 // One-off, 10 Dec 2026: the ceramics course became a masterclass. Top banner
 // texts still at the old defaults give way to the new ones (src/db.js); texts
