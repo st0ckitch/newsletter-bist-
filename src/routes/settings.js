@@ -25,6 +25,7 @@ function settingsLocals(overrides = {}) {
     partnersRefreshed: false,
     storage: { ...storageReport(), tidy: lastTidy() },
     storageTidied: null,
+    bannerSaved: false,
     ...overrides,
   };
 }
@@ -54,7 +55,7 @@ function isValidTimezone(tz) {
 }
 
 router.get('/settings', requireManager, (req, res) => {
-  res.render('settings', settingsLocals({ saved: req.query.saved === '1' }));
+  res.render('settings', settingsLocals({ saved: req.query.saved === '1', bannerSaved: req.query.banner === '1' }));
 });
 
 // The Partner offers section: how many partners per issue, shown or hidden;
@@ -74,6 +75,18 @@ router.post('/settings/partners/refresh', requireManager, async (req, res, next)
   } catch (err) {
     next(err);
   }
+});
+
+// The top banner (an announcement with a registration button): its texts
+// and whether it is a preview-only template, in the email, or off.
+const TOP_BANNER_FIELDS = { kicker: 80, title: 120, text: 1500, details: 600, button: 40, url: 500, note: 200 };
+router.post('/settings/top-banner', requireManager, (req, res) => {
+  const state = ['template', 'on', 'off'].includes(req.body.state) ? req.body.state : 'template';
+  setSetting('top_banner_state', state);
+  for (const [field, max] of Object.entries(TOP_BANNER_FIELDS)) {
+    if (typeof req.body[field] === 'string') setSetting(`top_banner_${field}`, req.body[field].trim().slice(0, max));
+  }
+  res.redirect('/settings?banner=1#top-banner');
 });
 
 // The storage tidy-up (src/storage.js) now instead of waiting for the night.

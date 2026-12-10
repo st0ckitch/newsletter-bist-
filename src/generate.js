@@ -183,6 +183,18 @@ function buildRenderData(data, { placeholders = false, editable = false, csrf = 
     joinCircleHidden: Boolean(data.joinCircleHidden),
     awards: data.awards || [],
     awardTopic: data.awardTopic || '',
+    // In the email when switched on; as a template, only in the preview
+    // with section highlights.
+    topBanner: {
+      state: getSetting('top_banner_state'),
+      kicker: getSetting('top_banner_kicker'),
+      title: getSetting('top_banner_title'),
+      text: getSetting('top_banner_text'),
+      details: getSetting('top_banner_details'),
+      button: getSetting('top_banner_button'),
+      url: getSetting('top_banner_url'),
+      note: getSetting('top_banner_note'),
+    },
     events: data.events,
     principalMessage: data.principalMessage
       ? {

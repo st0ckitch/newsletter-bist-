@@ -96,6 +96,39 @@
   </div>
 </div>
 
+<div class="card card-narrow" id="top-banner">
+  <h2>Top banner</h2>
+  <p class="muted">An announcement at the very top of the issue - a new course, an event - with its key facts and a
+  button to the registration form. As a <strong>template</strong> it shows in the preview only (labelled), never in
+  the email; switch it to <strong>in the newsletter</strong> once the texts are final.</p>
+  <% if (bannerSaved) { %><div class="alert alert-ok">Top banner saved - see it at the top of the <a href="/newsletter/preview">preview</a>.</div><% } %>
+  <form method="post" action="/settings/top-banner">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Show
+      <select name="state">
+        <option value="template" <%= settings.top_banner_state === 'template' ? 'selected' : '' %>>Template - in the preview only</option>
+        <option value="on" <%= settings.top_banner_state === 'on' ? 'selected' : '' %>>In the newsletter</option>
+        <option value="off" <%= settings.top_banner_state === 'off' ? 'selected' : '' %>>Off</option>
+      </select>
+    </label>
+    <label>Small label above the title <input type="text" name="kicker" maxlength="80" value="<%= settings.top_banner_kicker %>"></label>
+    <label>Title <input type="text" name="title" maxlength="120" value="<%= settings.top_banner_title %>"></label>
+    <label>Text <textarea name="text" rows="4" maxlength="1500"><%= settings.top_banner_text %></textarea></label>
+    <label>Key facts - one per line, as <em>Label: value</em>
+      <textarea name="details" rows="4" maxlength="600"><%= settings.top_banner_details %></textarea>
+    </label>
+    <div class="field-row">
+      <label>Button text <input type="text" name="button" maxlength="40" value="<%= settings.top_banner_button %>"></label>
+      <label>Registration form link <input type="text" name="url" maxlength="500" value="<%= settings.top_banner_url %>"></label>
+    </div>
+    <label>Small print under the button <input type="text" name="note" maxlength="200" value="<%= settings.top_banner_note %>"></label>
+    <div class="btn-row">
+      <button class="btn btn-primary">Save</button>
+      <a class="btn btn-secondary" href="/newsletter/preview">See it in the preview</a>
+    </div>
+  </form>
+</div>
+
 <div class="card card-narrow">
   <h2>Circle partner offers</h2>
   <p class="muted">The <strong>Partner offers</strong> section at the bottom of every issue comes from Circle by itself:

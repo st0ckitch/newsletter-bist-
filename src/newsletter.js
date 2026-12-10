@@ -90,6 +90,9 @@ const MOBILE_CSS = `
     .hp-table, .hp-body, .hp-row { display: block !important; width: 100% !important; }
     .hp-cell { display: block !important; width: 100% !important; box-sizing: border-box !important; padding: 0 0 8px 0 !important; }
     .hp-fill { display: none !important; }
+    .tb-table, .tb-body, .tb-row { display: block !important; width: 100% !important; }
+    .tb-cell { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .tb-fill { display: none !important; }
     .awards-table th, .awards-table td { padding: 7px 6px !important; font-size: 11px !important; }
     .pt-table, .pt-body { display: block !important; width: 100% !important; }
     .pt-row { display: inline !important; }
@@ -262,6 +265,83 @@ function columnHeading(kicker, title, rightHtml = '') {
       ${rightHtml ? `<td align="right" valign="bottom" style="padding-bottom:10px;">${rightHtml}</td>` : ''}
     </tr>
   </table>`;
+}
+
+/* ---------- Top banner: an announcement with a registration button ---------- */
+
+// The first thing under the masthead: a course or event announcement in warm
+// clay tones, with its key facts as small cards and a button to the
+// registration form. While its state is 'template' it shows only in the
+// preview with section highlights (labelled, like the empty-section boxes),
+// so a half-written banner never reaches parents.
+const CLAY = '#b4532a';
+const CLAY_DEEP = '#7a3419';
+const CLAY_SOFT = '#f8efe6';
+const CLAY_LINE = '#ead6c4';
+
+function renderTopBanner(banner, placeholders) {
+  if (!banner || banner.state === 'off' || !banner.title) return '';
+  const template = banner.state !== 'on';
+  if (template && !placeholders) return '';
+  const url = /^https?:\/\/\S+$/i.test(banner.url || '') ? banner.url : '';
+  const facts = String(banner.details || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 6)
+    .map((line) => {
+      const at = line.indexOf(':');
+      return at > 0 ? { label: line.slice(0, at).trim(), value: line.slice(at + 1).trim() } : { label: '', value: line };
+    });
+  const fact = (f) => `
+          <td class="tb-cell" width="50%" valign="top" style="padding:0 4px 8px 4px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="border-collapse:separate; background:#ffffff; border:1px solid ${CLAY_LINE}; border-radius:10px;">
+              <tr><td style="padding:10px 14px;">
+                ${f.label ? `<p style="margin:0 0 3px 0; font-family:${SANS}; font-size:10px; font-weight:800; letter-spacing:2px; color:${CLAY};">${escapeHtml(f.label.toUpperCase())}</p>` : ''}
+                <p style="margin:0; font-family:${SANS}; font-size:14px; font-weight:600; line-height:1.35; color:${NAVY_DEEP};">${escapeHtml(f.value)}</p>
+              </td></tr>
+            </table>
+          </td>`;
+  let factRows = '';
+  for (let i = 0; i < facts.length; i += 2) {
+    factRows += `<tr class="tb-row">${fact(facts[i])}${
+      facts[i + 1] ? fact(facts[i + 1]) : '<td class="tb-cell tb-fill" width="50%" style="padding:0 4px 8px 4px;">&nbsp;</td>'
+    }</tr>`;
+  }
+  const button = url
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:separate; margin:6px 0 0 0;">
+          <tr><td bgcolor="${CLAY}" style="background:${CLAY}; border-radius:999px; padding:12px 28px;">
+            <a href="${escapeHtml(url)}" target="_blank" style="font-family:${SANS}; font-size:15px; font-weight:800; color:#ffffff; text-decoration:none;">${escapeHtml(
+        banner.button || 'Register now'
+      )} &rsaquo;</a>
+          </td></tr>
+        </table>`
+    : '';
+  const label = template
+    ? `<p style="margin:0 0 6px 0; font-family:${SANS}; font-size:11px; font-weight:700; letter-spacing:1px; color:${CLAY_DEEP};">TEMPLATE - shown in the preview only, not in the email until it is switched on under Settings &rarr; Top banner</p>`
+    : '';
+  return `
+  <div style="padding:0 0 20px 0;">
+    ${label}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${CLAY_SOFT}" style="border-collapse:separate; background:${CLAY_SOFT}; border:1px solid ${CLAY_LINE}; border-radius:14px;">
+      <tr>
+        <td bgcolor="${CLAY}" style="background:${CLAY}; border-radius:13px 13px 0 0; padding:20px 24px 18px 24px;">
+          ${banner.kicker ? `<p style="margin:0 0 6px 0; font-family:${SANS}; font-size:10.5px; font-weight:800; letter-spacing:3px; color:#fde3d0;">${escapeHtml(banner.kicker.toUpperCase())}</p>` : ''}
+          <h2 style="margin:0; font-family:${SERIF}; font-size:28px; font-weight:800; line-height:1.15; color:#ffffff;">${escapeHtml(banner.title)}</h2>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:18px 20px 18px 20px;">
+          ${banner.text ? `<div style="padding:0 4px;">${textToHtml(banner.text, INK, 14.5)}</div>` : ''}
+          ${factRows ? `<table role="presentation" class="tb-table" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin:2px 0 4px 0;"><tbody class="tb-body">${factRows}</tbody></table>` : ''}
+          <div style="padding:0 4px;">
+            ${button}
+            ${banner.note ? `<p style="margin:10px 0 0 0; font-family:${SANS}; font-size:12.5px; line-height:1.5; color:${MUTED};">${escapeHtml(banner.note)}</p>` : ''}
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>`;
 }
 
 /* ---------- Placeholders (admin preview only) ---------- */
@@ -1209,6 +1289,7 @@ ${fontFaceCss(fontBase)}
     <!-- B/C + article slots: two columns, as in the print layout -->
     <tr>
       <td class="wrap-pad" style="padding:20px 14px 6px 14px;">
+        ${renderTopBanner(data.topBanner, placeholders)}
         ${mobilePrincipal}
         <!-- Fixed top block: the events calendar and the principal's message
              always come first, whatever the week's stories are. -->

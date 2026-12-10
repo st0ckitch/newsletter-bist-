@@ -2547,6 +2547,39 @@ test('spotlight (S): one story in BIST yellow above Join Circle, for its issue o
   else setSetting('circle_join_visible', joinVisible);
 });
 
+test('top banner: a template in the preview only, in the email once switched on', async () => {
+  // As a template it shows at the very top of the preview, labelled...
+  let preview = await (await get('/newsletter/preview.html')).text();
+  assert.match(preview, /TEMPLATE - shown in the preview only/);
+  assert.ok(preview.indexOf('Ceramics Course') > 0 && preview.indexOf('Ceramics Course') < preview.indexOf('Upcoming Events'), 'at the top');
+  assert.match(preview, /href="https:\/\/docs\.google\.com\/forms\/d\/[\w-]+\/viewform"[^>]*>Register now/);
+  // ...but never in the email.
+  assert.doesNotMatch(await (await get('/newsletter/export.html')).text(), /Ceramics Course/);
+
+  // Settings edits the texts and switches it into the email.
+  assert.match(await (await get('/settings')).text(), /id="top-banner"/);
+  const saved = await post('/settings/top-banner', {
+    state: 'on',
+    kicker: 'New course',
+    title: 'Clay Club',
+    text: 'Make your own bowl.',
+    details: 'Dates: 12 Jan - 2 Mar\nTime: Wednesdays 15:30',
+    button: 'Sign up',
+    url: 'https://example.com/form',
+    note: 'Places are limited.',
+  });
+  assert.strictEqual(saved.status, 302);
+  const email = await (await get('/newsletter/export.html')).text();
+  assert.match(email, /Clay Club/);
+  assert.match(email, /WEDNESDAYS 15:30|Wednesdays 15:30/);
+  assert.match(email, /href="https:\/\/example\.com\/form"[^>]*>Sign up/);
+  assert.doesNotMatch(email, /TEMPLATE - shown in the preview only/);
+  // Off: nowhere.
+  await post('/settings/top-banner', { state: 'off' });
+  assert.doesNotMatch(await (await get('/newsletter/preview.html')).text(), /Clay Club/);
+  db.prepare("DELETE FROM settings WHERE key LIKE 'top_banner_%'").run();
+});
+
 // Keep this test LAST: recreating the admin row invalidates the shared session.
 test('seedAdmin re-syncs the configured admin account on every start', () => {
   const bcrypt = require('bcryptjs');

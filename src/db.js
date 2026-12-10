@@ -324,6 +324,17 @@ const SETTING_DEFAULTS = {
   // message, shown or hidden.
   circle_join_visible: '1',
   partners_per_issue: '0',
+  // The top banner (an announcement with a registration button, right under
+  // the masthead): 'template' shows it in the admin preview only, 'on' puts
+  // it in the email too, 'off' hides it. Its texts are edited in Settings.
+  top_banner_state: 'template',
+  top_banner_kicker: 'New course · Registration open',
+  top_banner_title: 'Ceramics Course',
+  top_banner_text: '[Two or three sentences about the course will go here - what students will make and learn.]',
+  top_banner_details: 'Dates: [to be confirmed]\nTime: [to be confirmed]\nPlace: [to be confirmed]\nFor: [to be confirmed]',
+  top_banner_button: 'Register now',
+  top_banner_url: 'https://docs.google.com/forms/d/1VbrkT0ZewRRmnE_J-JidEHbC7ddIE_zy1VUNNojvTAQ/viewform',
+  top_banner_note: '[Places are limited - registration closes on ...]',
   // Reminder to fill in content - every Monday morning
   monday_reminder_cron: '0 9 * * 1',
   // Hard-deadline reminder - Thursday morning, only to those who have not submitted
