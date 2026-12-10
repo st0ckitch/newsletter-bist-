@@ -62,8 +62,11 @@ function createApp() {
     next();
   });
   app.use(csrfProtection);
+  // The page frame: current page, issue countdown, review badge.
+  app.use(require('./shell').shellLocals);
 
   app.use(require('./routes/auth'));
+  app.use(require('./routes/search'));
   app.use(require('./routes/dashboard'));
   app.use(require('./routes/events'));
   app.use(require('./routes/menus'));

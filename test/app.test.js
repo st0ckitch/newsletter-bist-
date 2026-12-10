@@ -2620,6 +2620,48 @@ test('top banner: a template in the preview only, in the email once switched on'
   else db.prepare("DELETE FROM settings WHERE key = 'circle_join_visible'").run();
 });
 
+test('page frame: sidebar menu, issue countdown and the search behind Ctrl+K', async () => {
+  const dash = await (await get('/')).text();
+  assert.match(dash, /<aside class="sidebar"/);
+  assert.match(dash, /<a class="nav-link is-on" href="\/" data-key="d" aria-current="page">/);
+  assert.match(dash, /data-countdown="\d{4}-\d\d-\d\dT\d\d:\d\d:00\.000Z"/);
+  assert.match(dash, /id="palette"/);
+  assert.match(dash, /Issue readiness/);
+  assert.match(await (await get('/events')).text(), /<a class="nav-link is-on" href="\/events"/);
+  // The countdown aims at the draft's build time in the school's time zone.
+  const { zonedInstant } = require('../src/shell');
+  assert.strictEqual(zonedInstant('2026-12-10', '18:00', 'Asia/Tbilisi').toISOString(), '2026-12-10T14:00:00.000Z');
+
+  const id = db
+    .prepare("INSERT INTO news (title, body, section, review_status, week_start) VALUES ('Robotics Club Wins', 'A 37% jump at the zebra-themed final.', 'whole_school', 'approved', '2026-12-07')")
+    .run().lastInsertRowid;
+  const ev = db
+    .prepare("INSERT INTO events (title, event_date, location, week_start) VALUES ('Zebra Day', '2026-12-20', 'Main hall', '2026-12-14')")
+    .run().lastInsertRowid;
+  const search = async (q, as) => (await (as || { get }).get('/api/search?q=' + encodeURIComponent(q))).json();
+  try {
+    // Stories by title or text, events by title or place.
+    const found = await search('zebra');
+    assert.ok(found.results.some((r) => r.type === 'story' && r.title === 'Robotics Club Wins' && r.href === `/news/${id}/edit`));
+    assert.ok(found.results.some((r) => r.type === 'event' && r.title === 'Zebra Day' && r.href === `/events/${ev}/edit`));
+    // % and _ are plain characters, not wildcards.
+    assert.ok((await search('37%')).results.some((r) => r.title === 'Robotics Club Wins'));
+    assert.strictEqual((await search('Club W_ns')).results.length, 0);
+    assert.strictEqual((await search('z')).results.length, 0, 'two letters at least');
+    // Administrators find people as well; a teacher does not, and a story
+    // they can't edit opens the News list instead.
+    assert.ok((await search('admin')).results.some((r) => r.type === 'person'));
+    const teacher = await makeUser('Search Teacher', 'search.teacher@test.local', 'staff');
+    const theirs = await search('zebra', teacher);
+    assert.ok(theirs.results.every((r) => r.type !== 'person'));
+    assert.strictEqual(theirs.results.find((r) => r.type === 'story').href, '/news');
+    assert.strictEqual((await fetch(base + '/api/search?q=zebra', { redirect: 'manual' })).status, 302, 'signed out: to the login');
+  } finally {
+    db.prepare('DELETE FROM news WHERE id = ?').run(id);
+    db.prepare('DELETE FROM events WHERE id = ?').run(ev);
+  }
+});
+
 // Keep this test LAST: recreating the admin row invalidates the shared session.
 test('seedAdmin re-syncs the configured admin account on every start', () => {
   const bcrypt = require('bcryptjs');

@@ -1,3 +1,36 @@
 </main>
+<% if (locals.currentUser) { %>
+  </div>
+</div>
+
+<div class="palette" id="palette" hidden>
+  <div class="palette-scrim" data-close-palette></div>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="Search and jump to">
+    <div class="palette-field">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="palette-input" type="text" placeholder="Search stories, events, pages…" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list">
+      <kbd>Esc</kbd>
+    </div>
+    <ul class="palette-list" id="palette-list" role="listbox" aria-label="Results"></ul>
+    <div class="palette-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>?</kbd> shortcuts</span>
+    </div>
+  </div>
+</div>
+
+<div class="palette shortcuts" id="shortcuts" hidden>
+  <div class="palette-scrim" data-close-palette></div>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+    <div class="shortcuts-head">
+      <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+      <button class="icon-btn" type="button" data-close-palette aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <dl class="shortcut-list" id="shortcut-list"></dl>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<% } %>
 </body>
 </html>

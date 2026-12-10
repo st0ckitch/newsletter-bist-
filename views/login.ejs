@@ -1,19 +1,34 @@
 <%- include('partials/head', { title: 'Log in' }) %>
 <div class="login-wrap">
-  <div class="card login-card">
-    <h1 class="login-brand">THE ROAR</h1>
-    <p class="login-sub">Newsletter admin panel</p>
-    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
-    <form method="post" action="/login">
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <label>Email
-        <input type="email" name="email" value="<%= email %>" required autofocus>
-      </label>
-      <label>Password
-        <input type="password" name="password" required>
-      </label>
-      <button type="submit" class="btn btn-primary btn-block">Log in</button>
-    </form>
-  </div>
+  <section class="login-art" aria-hidden="true">
+    <span class="brand"><span class="brand-mark">R</span><span class="brand-text">THE ROAR<small>admin</small></span></span>
+    <div>
+      <h2>Every week&#39;s school news, <span>put together in one place.</span></h2>
+      <p>Stories, events, the principal&#39;s message and house points - checked, laid out and sent to parents as The Roar.</p>
+      <ul class="login-points">
+        <li>Write and check stories from any device</li>
+        <li>See the issue exactly as parents will</li>
+        <li>The draft builds itself every Thursday</li>
+      </ul>
+    </div>
+    <span class="muted" style="color:#8f9bb8;">British International School of Tbilisi</span>
+  </section>
+  <section class="login-side">
+    <div class="card login-card">
+      <h1 class="login-brand">Welcome back</h1>
+      <p class="login-sub">Log in to the newsletter admin panel</p>
+      <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+      <form method="post" action="/login" data-no-guard>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Email
+          <input type="email" name="email" value="<%= email %>" required autofocus autocomplete="username">
+        </label>
+        <label>Password
+          <input type="password" name="password" required autocomplete="current-password">
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Log in</button>
+      </form>
+    </div>
+  </section>
 </div>
 <%- include('partials/foot') %>

@@ -2,48 +2,139 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0f1d3a">
   <title><%= typeof title !== 'undefined' && title ? title + ' - ' : '' %>The Roar Admin</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/css/admin.css">
   <script src="/js/admin.js" defer></script>
+  <script src="/js/shell.js" defer></script>
 </head>
-<body<%- typeof wide !== 'undefined' && wide ? ' class="page-wide"' : '' %>>
-<% const currentUser = locals.currentUser || null; const csrf = locals.csrf || ''; %>
+<%
+  const currentUser = locals.currentUser || null;
+  const csrf = locals.csrf || '';
+  const shell = locals.shell || null;
+  const here = locals.currentPath || '';
+  const isOn = (href) => (href === '/' ? here === '/' : here === href || here.indexOf(href + '/') === 0);
+  // Line icons, 24px grid, drawn with the text colour.
+  const PATHS = {
+    home: '<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-6h4v6"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    news: '<rect x="3.5" y="4" width="13" height="16.5" rx="2"/><path d="M16.5 8.5h2.5a1.5 1.5 0 0 1 1.5 1.5v8.5a2 2 0 0 1-2 2H5.5"/><path d="M7 8.5h6M7 12h6M7 15.5h4"/>',
+    award: '<circle cx="12" cy="9" r="5.5"/><path d="m8.7 13.4-1.4 7.1 4.7-2.4 4.7 2.4-1.4-7.1"/>',
+    message: '<path d="M4 5.5h16v10.5H10l-6 4.5z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    archive: '<rect x="3" y="4" width="18" height="4.5" rx="1.5"/><path d="M5 8.5v10A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-10M10 12.5h4"/>',
+    menu: '<path d="M7 3v7.5M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 10.5V21"/><path d="M17.5 21V3c-2.3 1.3-3.5 3.8-3.5 7v3h3.5"/>',
+    shield: '<path d="M12 3.2 4.5 6v5.6c0 4.5 3.1 8 7.5 9.3 4.4-1.3 7.5-4.8 7.5-9.3V6z"/>',
+    users: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.9c1.9.7 3.1 2.4 3.5 5.1"/>',
+    settings: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    moon: '<path d="M19.5 14.5A7.8 7.8 0 1 1 9.5 4.5a6.3 6.3 0 0 0 10 10z"/>',
+    logout: '<path d="M14.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 18 20h-3.5"/><path d="m10 8-4 4 4 4M6 12h9.5"/>',
+    bars: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  };
+  const icon = (name, cls) => '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (PATHS[name] || '') + '</svg>';
+  const groups = [];
+  if (currentUser) {
+    const role = currentUser.role;
+    const can = locals.can || {};
+    groups.push({ items: [{ href: '/', label: 'Dashboard', icon: 'home', key: 'd' }] });
+    const content = [
+      { href: '/events', label: 'Events', icon: 'calendar', key: 'e' },
+      { href: '/news', label: 'News', icon: 'news', key: 'n', badge: shell && shell.reviewCount ? shell.reviewCount : 0 },
+      { href: '/awards', label: 'Awards', icon: 'award', key: 'a' },
+    ];
+    if (['principal', 'admin'].includes(role)) content.push({ href: '/principal-message', label: "Principal's message", icon: 'message', key: 'm' });
+    groups.push({ label: 'Content', items: content });
+    groups.push({ label: 'Newsletter', items: [
+      { href: '/newsletter/preview', label: 'Preview', icon: 'eye', key: 'p' },
+      { href: '/newsletter/issues', label: 'Issues', icon: 'archive', key: 'i' },
+    ] });
+    const school = [];
+    if (can.manage) school.push({ href: '/menus', label: 'Menus', icon: 'menu', key: 'l' });
+    if (can.houses) school.push({ href: '/houses', label: 'Houses', icon: 'shield', key: 'h' });
+    if (school.length) groups.push({ label: 'School', items: school });
+    const admin = [];
+    if (can.administer) admin.push({ href: '/users', label: 'Users', icon: 'users', key: 'u' });
+    if (can.manage) admin.push({ href: '/settings', label: 'Settings', icon: 'settings', key: 's' });
+    if (admin.length) groups.push({ label: 'Admin', items: admin });
+  }
+  const initials = currentUser ? String(currentUser.name || currentUser.email || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') : '';
+  const roleLine = currentUser ? currentUser.role + (currentUser.section ? ' · ' + currentUser.section.replace('_', ' ') : '') : '';
+  const bodyClass = [typeof wide !== 'undefined' && wide ? 'page-wide' : '', currentUser ? 'has-shell' : 'no-shell'].filter(Boolean).join(' ');
+%>
+<body class="<%= bodyClass %>" data-path="<%= here %>">
+<a class="skip-link" href="#main">Skip to content</a>
 <% if (currentUser) { %>
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="/">THE ROAR <span>admin</span></a>
-    <nav>
-      <a href="/">Dashboard</a>
-      <a href="/events">Events</a>
-      <a href="/news">News</a>
-      <a href="/awards">Awards</a>
-      <% if (['principal','admin'].includes(currentUser.role)) { %>
-        <a href="/principal-message">Principal's message</a>
-      <% } %>
-      <a href="/newsletter/preview">Preview</a>
-      <a href="/newsletter/issues">Issues</a>
-      <% if (locals.can && can.administer) { %>
-        <a href="/users">Users</a>
-      <% } %>
-      <% if (locals.can && can.manage) { %>
-        <a href="/menus">Menus</a>
-      <% } %>
-      <% if (locals.can && can.houses) { %>
-        <a href="/houses">Houses</a>
-      <% } %>
-      <% if (locals.can && can.manage) { %>
-        <a href="/settings">Settings</a>
-      <% } %>
-    </nav>
-    <div class="topbar-user">
-      <span><%= currentUser.name %> · <%= currentUser.role %><%= currentUser.section ? ' (' + currentUser.section.replace('_',' ') + ')' : '' %></span>
-      <form method="post" action="/logout">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
-      </form>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Main menu">
+    <div class="sidebar-top">
+      <a class="brand" href="/" aria-label="The Roar admin - dashboard">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span class="brand-text">THE ROAR<small>admin</small></span>
+      </a>
+      <button class="icon-btn sidebar-close" type="button" data-close-drawer aria-label="Close menu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-  </div>
-</header>
+
+    <button class="search-trigger" type="button" data-open-palette>
+      <%- icon('search') %><span>Search or jump to…</span><kbd data-mod-key>Ctrl K</kbd>
+    </button>
+
+    <% if (shell) { %>
+    <a class="issue-pill" href="/newsletter/preview" data-countdown="<%= shell.buildAt %>" data-build-time="<%= shell.buildTime %>" title="The newsletter draft is put together on <%= shell.issueLabel %> at <%= shell.buildTime %>">
+      <span class="issue-pill-ico"><%- icon('clock') %></span>
+      <span class="issue-pill-body">
+        <span class="issue-pill-label">This issue · <%= shell.issueLabel %></span>
+        <span class="issue-pill-count" data-countdown-text>Draft builds at <%= shell.buildTime %></span>
+      </span>
+      <span class="issue-pill-bar"><span data-countdown-bar></span></span>
+    </a>
+    <% } %>
+
+    <nav class="side-nav">
+      <% groups.forEach(function (g) { %>
+        <div class="nav-group">
+          <% if (g.label) { %><p class="nav-label"><%= g.label %></p><% } %>
+          <% g.items.forEach(function (it) { %>
+            <a class="nav-link<%= isOn(it.href) ? ' is-on' : '' %>" href="<%= it.href %>" data-key="<%= it.key %>"<%- isOn(it.href) ? ' aria-current="page"' : '' %>>
+              <%- icon(it.icon) %><span class="nav-text"><%= it.label %></span>
+              <% if (it.badge) { %><span class="nav-badge" title="<%= it.badge %> waiting for your check"><%= it.badge %></span><% } %>
+            </a>
+          <% }) %>
+        </div>
+      <% }) %>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="me">
+        <span class="avatar" aria-hidden="true"><%= initials %></span>
+        <span class="me-text"><strong><%= currentUser.name %></strong><small><%= roleLine %></small></span>
+      </div>
+      <div class="me-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch light or dark theme" title="Theme (T)">
+          <span class="theme-ico theme-ico-light"><%- icon('sun') %></span><span class="theme-ico theme-ico-dark"><%- icon('moon') %></span>
+        </button>
+        <form method="post" action="/logout" data-logout>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button type="submit" class="icon-btn" aria-label="Log out" title="Log out"><%- icon('logout') %></button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <div class="scrim" data-close-drawer></div>
+
+  <div class="app-main">
+    <header class="mobilebar">
+      <button class="icon-btn" type="button" data-open-drawer aria-label="Open menu" aria-controls="sidebar"><%- icon('bars') %></button>
+      <a class="brand brand-compact" href="/"><span class="brand-mark" aria-hidden="true">R</span><span class="brand-text">THE ROAR</span></a>
+      <button class="icon-btn" type="button" data-open-palette aria-label="Search"><%- icon('search') %></button>
+    </header>
+    <main class="container" id="main">
+<% } else { %>
+<main class="container container-auth" id="main">
 <% } %>
-<main class="container">

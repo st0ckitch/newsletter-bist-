@@ -1,6 +1,30 @@
 <%- include('partials/head', { title: 'Dashboard' }) %>
+<%
+  const tz = 'Asia/Tbilisi';
+  const firstName = String(currentUser.name || '').trim().split(/\s+/)[0] || 'there';
+  const hourNow = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }).format(new Date()));
+  const greeting = hourNow < 5 ? 'Good evening' : hourNow < 12 ? 'Good morning' : hourNow < 18 ? 'Good afternoon' : 'Good evening';
+  const approvedCount = news.filter(function (n) { return n.review_status === 'approved'; }).length;
+  const pendingCount = news.filter(function (n) { return n.review_status === 'pending'; }).length;
+  const submittedCount = submissions.filter(function (s) { return s.submitted; }).length;
+  const builtAt = issue && issue.generated_at
+    ? new Date(String(issue.generated_at).replace(' ', 'T') + 'Z').toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: tz })
+    : '';
+  const writesPrincipal = ['principal', 'admin'].includes(currentUser.role);
+  const checks = [
+    { done: Boolean(principalMessage), label: "Principal's message", detail: principalMessage ? 'Written for this week' : 'Not written yet', href: writesPrincipal ? '/principal-message' : null },
+    { done: events.length > 0, label: 'Upcoming events', detail: events.length ? events.length + ' on the calendar' : 'Nothing on the calendar yet', href: '/events' },
+    { done: approvedCount > 0, label: 'Checked stories', detail: approvedCount + ' checked' + (pendingCount ? ' · ' + pendingCount + ' awaiting a check' : ''), href: '/news' },
+    { done: submissions.length > 0 && submittedCount === submissions.length, label: 'Staff submissions', detail: submissions.length ? submittedCount + ' of ' + submissions.length + ' staff have sent something' : 'No teacher accounts yet', href: null },
+    { done: Boolean(issue), label: 'Mailchimp draft', detail: issue ? 'Built ' + builtAt : 'Built automatically ' + deadlineHuman + ' at ' + generateTime, href: '/newsletter/preview' },
+  ];
+  const doneCount = checks.filter(function (c) { return c.done; }).length;
+  const readyPct = Math.round((doneCount / checks.length) * 100);
+  const shell = locals.shell || null;
+%>
 <div class="page-head">
   <div>
+    <p class="page-kicker"><%= greeting %>, <%= firstName %></p>
     <h1>This week's issue</h1>
     <p class="muted">Week of <%= weekStartHuman %> · newsletter assembled <strong><%= deadlineHuman %> at <%= generateTime %></strong></p>
     <% if (typeof submissionWeek !== 'undefined' && submissionWeek !== weekStart) { %>
@@ -10,8 +34,6 @@
     <% } %>
   </div>
   <div class="page-actions">
-    <a class="btn btn-secondary" href="/news/new">+ Add news</a>
-    <a class="btn btn-secondary" href="/events/new">+ Add event</a>
     <% if (isLayout) { %>
     <form method="post" action="/demo-data/fill" data-confirm="Fill every template section with sample events, articles, photos and a principal&#39;s message? Content your staff wrote is kept - demo items are marked and can be removed again with one click.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -33,6 +55,63 @@
   <div class="alert alert-warn">The newsletter server&#39;s storage is <strong><%= storage.percent %>% full</strong> -
   photo uploads stop working once it is full. See <a href="/settings#storage">Settings - Storage</a>.</div>
 <% } %>
+
+<div class="hero">
+  <div class="card countdown-card"<% if (shell) { %> data-countdown="<%= shell.buildAt %>"<% } %>>
+    <p class="eyebrow">Draft builds <%= shell ? shell.issueLabel : deadlineHuman %> · <%= generateTime %></p>
+    <h2><%= shell ? 'Time left to add content' : 'This week at a glance' %></h2>
+    <% if (shell) { %>
+    <div class="countdown" role="timer" aria-label="Time until the newsletter draft is built">
+      <div><b data-cd-d>0</b><small>days</small></div>
+      <div><b data-cd-h>00</b><small>hours</small></div>
+      <div><b data-cd-m>00</b><small>min</small></div>
+      <div><b data-cd-s>00</b><small>sec</small></div>
+    </div>
+    <p class="countdown-built">The draft has been built - proof it in <a href="/newsletter/preview" style="color:#f3d08a;">Preview</a> before it goes out.</p>
+    <p class="countdown-note">Stories sent after <strong><%= generateTime %></strong> go into next week&#39;s issue.</p>
+    <div class="week-bar"><span data-countdown-bar></span></div>
+    <% } %>
+    <div class="hero-stats">
+      <a href="/news"><b><%= news.length %></b><span>stor<%= news.length === 1 ? 'y' : 'ies' %> this week</span></a>
+      <a href="/events"><b><%= events.length %></b><span>upcoming event<%= events.length === 1 ? '' : 's' %></span></a>
+      <% if (locals.can && can.review) { %>
+        <a href="/news"<%- awaitingReview.length ? ' class="is-alert"' : '' %>><b><%= awaitingReview.length %></b><span>awaiting your check</span></a>
+      <% } else { %>
+        <a href="/news"><b><%= approvedCount %></b><span>checked stor<%= approvedCount === 1 ? 'y' : 'ies' %></span></a>
+      <% } %>
+      <span><b><%= submittedCount %><small>/<%= submissions.length %></small></b><span>staff submitted</span></span>
+    </div>
+  </div>
+
+  <div class="card ready-card">
+    <div class="ready-top">
+      <div class="ring" style="--p: <%= readyPct %>;"><b><%= readyPct %>%</b></div>
+      <div>
+        <h2>Issue readiness</h2>
+        <p class="muted"><%= doneCount %> of <%= checks.length %> in place</p>
+      </div>
+    </div>
+    <ul class="checklist">
+      <% checks.forEach(function (c) { %>
+        <li class="<%= c.done ? 'is-done' : 'is-todo' %>">
+          <span class="dot" aria-hidden="true"><%= c.done ? '✓' : '!' %></span>
+          <span class="grow"><strong><%= c.label %></strong><br><span class="muted"><%= c.detail %></span></span>
+          <% if (c.href) { %><a href="<%= c.href %>">Open</a><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</div>
+
+<div class="quick-actions">
+  <a class="qa qa-primary" href="/news/new"><span class="qa-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Write a story<small>For this week&#39;s issue</small></span></a>
+  <a class="qa" href="/events/new"><span class="qa-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span>Add an event<small>Shows in Upcoming Events</small></span></a>
+  <% if (writesPrincipal) { %>
+  <a class="qa" href="/principal-message"><span class="qa-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10.5H10l-6 4.5z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span><span>Principal&#39;s message<small><%= principalMessage ? "Edit this week's" : "Write this week's" %></small></span></a>
+  <% } %>
+  <a class="qa" href="/newsletter/preview"><span class="qa-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span>Preview the issue<small>Desktop and phone</small></span></a>
+  <button class="qa" type="button" data-open-palette><span class="qa-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span><span>Search anything<small>Stories, events, pages · <kbd data-mod-key>Ctrl K</kbd></small></span></button>
+</div>
 
 <% if (houseTables.length && !isManager) { %>
 <div class="card">
@@ -97,7 +176,7 @@
           <tr>
             <td><%= s.name %></td>
             <td><span class="tag tag-<%= s.role %>"><%= s.role %></span></td>
-            <td><%= s.submitted ? '✅ submitted' : '⏳ nothing yet' %></td>
+            <td><% if (s.submitted) { %><span class="tag tag-approved">✓ submitted</span><% } else { %><span class="tag tag-pending">nothing yet</span><% } %></td>
           </tr>
         <% }) %>
         <% if (!submissions.length) { %><tr><td colspan="3" class="muted">No teacher accounts yet - add them under Users.</td></tr><% } %>
@@ -113,8 +192,7 @@
 
   <div class="card">
     <h2>This week so far</h2>
-    <p><strong><%= news.length %></strong> news item(s) · <strong><%= events.length %></strong> upcoming event(s) · principal's message: <strong><%= principalMessage ? 'submitted ✅' : 'missing ⏳' %></strong></p>
-    <h3>Latest news</h3>
+    <h3 style="margin-top:4px;">Latest news</h3>
     <ul class="plain-list">
       <% news.slice(0, 6).forEach(function(n) { %>
         <li><a href="/news/<%= n.id %>/edit"><%= n.title %></a> <span class="muted">- <%= n.section.replace('_',' ') %>, by <%= n.author || 'unknown' %></span></li>
