@@ -301,6 +301,17 @@ function christmasMarketSponsors() {
 }
 christmasMarketSponsors();
 
+// One-off, 11 Dec 2026: note where the banner's cover lives, for the
+// separate masterclass email built from the banner.
+function logBannerCover() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_log_banner_cover';
+  if (getSetting(key)) return;
+  console.log(`[banner] Cover: file ${getSetting('top_banner_image') || '-'}, CDN ${getSetting('top_banner_image_mailchimp_url') || '-'}`);
+  setSetting(key, 'done');
+}
+logBannerCover();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

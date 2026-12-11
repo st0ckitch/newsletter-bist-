@@ -1404,6 +1404,50 @@ ${fontFaceCss('')}
 </html>`;
 }
 
+// The top banner on its own, as a complete email - for sending an
+// announcement separately (say, to everyone taking part), pasted into
+// Mailchimp's code editor. It looks exactly as in the newsletter, switched
+// on whatever its state; small print that points at other sections of the
+// newsletter ("just below") is left out, as this email has none. The marked
+// part is the section alone, for pasting into a code block of another design.
+function renderBannerEmail(banner, { fontBase = '', schoolName = '' } = {}) {
+  const note = /\b(below|above)\b/i.test(banner.note || '') ? '' : banner.note;
+  const section = renderTopBanner({ ...banner, state: 'on', note }, false);
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<title>${escapeHtml(banner.title || '')}</title>
+<style>
+${fontFaceCss(fontBase)}
+</style>
+<style>
+${MOBILE_CSS}
+</style>
+</head>
+<body style="margin:0; padding:0; background:${PAGE_BG}; -webkit-text-size-adjust:100%;">
+  <center>
+  <table role="presentation" class="sheet" width="680" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:680px; max-width:100%; background:${IVORY};">
+    <tr><td height="6" style="background:${GOLD}; font-size:0; line-height:0;">&nbsp;</td></tr>
+    <tr>
+      <td class="wrap-pad" style="padding:20px 14px 4px 14px;">
+<!-- SECTION START - copy from here to the SECTION END line to paste the section alone -->
+${section}
+<!-- SECTION END -->
+      </td>
+    </tr>
+    <tr><td align="center" style="padding:0 14px 22px 14px; font-family:${SANS}; font-size:11px; letter-spacing:1px; color:${MUTED};">${escapeHtml(
+    schoolName
+  )}</td></tr>
+  </table>
+  </center>
+</body>
+</html>
+`;
+}
+
 // Branded template for reminder emails to staff (navy + gold, red for the
 // hard-deadline variant via headingColor).
 function renderReminderEmail({ heading, headingColor, bodyHtml, buttonUrl, buttonLabel, schoolName, fontBase }) {
@@ -1441,6 +1485,7 @@ ${fontFaceCss(fontBase || '')}
 
 module.exports = {
   renderNewsletter,
+  renderBannerEmail,
   renderReminderEmail,
   renderArticlePreview,
   escapeHtml,

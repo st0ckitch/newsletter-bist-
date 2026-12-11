@@ -151,6 +151,21 @@ function topBannerImage(baseUrl) {
   };
 }
 
+// Everything the top banner shows, from Settings.
+function topBannerData(baseUrl = publicBaseUrl()) {
+  return {
+    ...topBannerImage(baseUrl),
+    state: getSetting('top_banner_state'),
+    kicker: getSetting('top_banner_kicker'),
+    title: getSetting('top_banner_title'),
+    text: getSetting('top_banner_text'),
+    details: getSetting('top_banner_details'),
+    button: getSetting('top_banner_button'),
+    url: getSetting('top_banner_url'),
+    note: getSetting('top_banner_note'),
+  };
+}
+
 function buildRenderData(data, { placeholders = false, editable = false, csrf = '', baseUrl = publicBaseUrl() } = {}) {
   const articles = data.news.map((n) => ({
     id: n.id,
@@ -197,17 +212,7 @@ function buildRenderData(data, { placeholders = false, editable = false, csrf = 
     awardTopic: data.awardTopic || '',
     // In the email when switched on; as a template, only in the preview
     // with section highlights.
-    topBanner: {
-      ...topBannerImage(baseUrl),
-      state: getSetting('top_banner_state'),
-      kicker: getSetting('top_banner_kicker'),
-      title: getSetting('top_banner_title'),
-      text: getSetting('top_banner_text'),
-      details: getSetting('top_banner_details'),
-      button: getSetting('top_banner_button'),
-      url: getSetting('top_banner_url'),
-      note: getSetting('top_banner_note'),
-    },
+    topBanner: topBannerData(baseUrl),
     events: data.events,
     principalMessage: data.principalMessage
       ? {
@@ -502,4 +507,4 @@ async function generateIssue({ weekStart, trigger = 'manual' } = {}) {
   };
 }
 
-module.exports = { generateIssue, collectWeekData, buildRenderData, SECTION_LABELS };
+module.exports = { generateIssue, collectWeekData, buildRenderData, topBannerData, SECTION_LABELS };

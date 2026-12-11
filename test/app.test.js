@@ -2700,6 +2700,25 @@ test('page frame: sidebar menu, issue countdown and the search behind Ctrl+K', a
   }
 });
 
+test('top banner as a separate email: the section alone, ready for Mailchimp', async () => {
+  assert.match(await (await get('/settings')).text(), /data-copy-html="\/settings\/top-banner\/email\.html"/);
+  const res = await get('/settings/top-banner/email.html');
+  assert.strictEqual(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.match(html, /FOR CIRCLE MEMBERS · REGISTRATION OPEN/);
+  assert.match(html, /Ceramics Masterclass/);
+  assert.match(html, />Dear Parents,<\/p>/);
+  assert.match(html, /PICKUP/);
+  assert.match(html, /href="https:\/\/forms\.gle\/[\w-]+"[^>]*>Register now/);
+  assert.match(html, /SECTION START[\s\S]*Ceramics Masterclass[\s\S]*SECTION END/, 'the section is marked for copying alone');
+  assert.doesNotMatch(html, /TEMPLATE - shown in the preview only/, 'never labelled as a template');
+  assert.doesNotMatch(html, /just below/, 'no small print pointing at newsletter sections');
+  // Managers only.
+  const teacher = await makeUser('Banner Teacher', 'banner.teacher@test.local', 'staff');
+  assert.notStrictEqual((await teacher.get('/settings/top-banner/email.html')).status, 200);
+});
+
 // Keep this test LAST: recreating the admin row invalidates the shared session.
 test('seedAdmin re-syncs the configured admin account on every start', () => {
   const bcrypt = require('bcryptjs');

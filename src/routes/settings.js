@@ -84,6 +84,17 @@ router.post('/settings/partners/refresh', requireManager, async (req, res, next)
 // The top banner (an announcement with a registration button): its texts
 // and whether it is a preview-only template, in the email, or off.
 const TOP_BANNER_FIELDS = { kicker: 80, title: 120, text: 1500, details: 600, button: 40, url: 500, note: 200 };
+// The top banner as a separate email (Settings - "Copy as a separate
+// email"): the same section with absolute picture links, ready to paste
+// into Mailchimp's code editor.
+router.get('/settings/top-banner/email.html', requireManager, (req, res) => {
+  const { topBannerData } = require('../generate');
+  const { renderBannerEmail } = require('../newsletter');
+  const { publicBaseUrl } = require('../baseurl');
+  const base = publicBaseUrl();
+  res.type('html').send(renderBannerEmail(topBannerData(base), { fontBase: base, schoolName: getSetting('school_name') }));
+});
+
 router.post('/settings/top-banner', requireManager, (req, res) => {
   const state = ['template', 'on', 'off'].includes(req.body.state) ? req.body.state : 'template';
   setSetting('top_banner_state', state);
