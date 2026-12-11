@@ -53,6 +53,17 @@ function createApp() {
     },
     express.static(config.uploadDir, { maxAge: '7d' })
   );
+  // Pictures for emails sent outside the newsletter (assets/email in the
+  // repository): fixed addresses that never change, so an email already
+  // sent keeps its pictures whatever happens to the uploads later.
+  app.use(
+    '/email-assets',
+    (req, res, next) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      next();
+    },
+    express.static(path.join(__dirname, '..', 'assets', 'email'), { maxAge: '30d' })
+  );
 
   app.use(attachUser);
   // Learn the public address from real signed-in traffic, so emailed links

@@ -48,6 +48,7 @@ const MULTIPART_PATHS = [
   /^\/principal-message$/,
   /^\/settings\/masthead-photo$/,
   /^\/settings\/top-banner\/image$/,
+  /^\/settings\/top-banner\/photo$/,
   /^\/api\/edit\/photo\/(add|replace)$/,
   /^\/api\/edit\/principal-photo$/,
   /^\/api\/edit\/masthead-photo$/,

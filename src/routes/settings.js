@@ -156,6 +156,51 @@ router.post('/settings/top-banner/image', requireManager, (req, res, next) => {
   });
 });
 
+// The banner's optional picture under the text (say, what participants
+// will make): kept whole - never cropped - as a JPEG at most 1200px wide.
+// Same rules as the cover otherwise (multipart, CSRF checked after multer).
+router.post('/settings/top-banner/photo', requireManager, (req, res, next) => {
+  upload.single('photo')(req, res, async (err) => {
+    const cleanup = () => removeFiles(req.file ? [req.file.filename] : []);
+    const fail = (message) => {
+      cleanup();
+      res.status(400).render('settings', { ...settingsLocals(), errors: [message] });
+    };
+    if (err) return fail(err.message);
+    if (!csrfOk(req)) {
+      cleanup();
+      return res.status(403).send('Invalid CSRF token. Go back, reload the page and try again.');
+    }
+    const old = getSetting('top_banner_photo');
+    if (req.body.remove === '1') {
+      cleanup();
+      if (old) removeFiles([old]);
+      setSetting('top_banner_photo', '');
+      setSetting('top_banner_photo_mailchimp_url', '');
+      return res.redirect('/settings?banner=1#top-banner');
+    }
+    if (!req.file || !isRealImage(req.file)) return fail('Choose a picture (JPEG, PNG or WebP) to show under the banner text.');
+    try {
+      const upright = await sharp(path.join(config.uploadDir, req.file.filename)).rotate().toBuffer();
+      const { width } = await sharp(upright).metadata();
+      const out = await sharp(upright)
+        .resize({ width: Math.min(width, 1200) })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 84, mozjpeg: true })
+        .toBuffer();
+      const name = `${crypto.randomBytes(16).toString('hex')}.jpg`;
+      fs.writeFileSync(path.join(config.uploadDir, name), out);
+      cleanup();
+      if (old) removeFiles([old]);
+      setSetting('top_banner_photo', name);
+      setSetting('top_banner_photo_mailchimp_url', '');
+      res.redirect('/settings?banner=1#top-banner');
+    } catch (e) {
+      next(e);
+    }
+  });
+});
+
 // The storage tidy-up (src/storage.js) now instead of waiting for the night.
 router.post('/settings/storage/tidy', requireManager, async (req, res, next) => {
   try {

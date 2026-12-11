@@ -112,6 +112,16 @@
     </form>
   </div>
   <p class="muted" style="margin-top:-6px;">The cover picture runs across the top of the banner. A wide picture (like a designed 4:1 header) is used whole; a taller photo is cropped to a 16:9 strip.</p>
+  <div class="inline-form" style="margin:4px 0 14px 0; gap:12px; flex-wrap:wrap; align-items:center;">
+    <% if (settings.top_banner_photo) { %><img src="/uploads/<%= settings.top_banner_photo %>" alt="Picture under the banner text" style="width:160px; height:90px; object-fit:cover; border-radius:8px; display:block;"><% } %>
+    <form method="post" action="/settings/top-banner/photo" enctype="multipart/form-data" class="inline-form" style="gap:8px; flex-wrap:wrap;">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" style="max-width:220px;">
+      <button class="btn btn-secondary btn-sm"><%= settings.top_banner_photo ? 'Replace picture under the text' : 'Add a picture under the text' %></button>
+      <% if (settings.top_banner_photo) { %><label class="muted" style="font-size:12px; margin:0;"><input type="checkbox" name="remove" value="1"> remove</label><% } %>
+    </form>
+  </div>
+  <p class="muted" style="margin-top:-6px;">Optional: a second picture shown whole under the text, before the key facts - say, what participants will make.</p>
   <form method="post" action="/settings/top-banner">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label>Show

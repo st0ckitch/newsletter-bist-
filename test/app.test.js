@@ -2650,10 +2650,26 @@ test('top banner: a template in the preview only, in the email once switched on'
   assert.match(withCover, /width="650" height="163"/, 'sized by its real shape');
   assert.match(withCover, /bgcolor="#fbf7f1"/);
   assert.match(withCover, /bgcolor="#2f5d50"[^>]*>\s*<a [^>]*>Sign up/);
+  // An optional picture under the text, kept whole: after the text, before
+  // the key facts.
+  const scene = await sharp({ create: { width: 1600, height: 688, channels: 3, background: '#c0392b' } }).png().toBuffer();
+  const photoForm = new FormData();
+  photoForm.append('_csrf', csrf);
+  photoForm.append('photo', new Blob([scene], { type: 'image/png' }), 'scene.png');
+  const upPhoto = await fetch(base + '/settings/top-banner/photo', { method: 'POST', headers: { cookie: cookies }, body: photoForm, redirect: 'manual' });
+  assert.strictEqual(upPhoto.status, 302);
+  const pic = getSetting('top_banner_photo');
+  const picMeta = await sharp(fs.readFileSync(path.join(config.uploadDir, pic))).metadata();
+  assert.deepStrictEqual([picMeta.width, picMeta.height], [1200, 516], 'kept whole, at most 1200px wide');
+  const withPhoto = await (await get('/newsletter/export.html')).text();
+  const photoAt = withPhoto.indexOf(`/uploads/${pic}`);
+  assert.ok(photoAt > withPhoto.indexOf('Make your own bowl.') && photoAt < withPhoto.indexOf('Wednesdays 15:30'), 'after the text, before the key facts');
+  assert.ok(withPhoto.includes(`/uploads/${pic}" alt="" width="602" height="${Math.round((602 * 516) / 1200)}"`));
   // Off: nowhere.
   await post('/settings/top-banner', { state: 'off' });
   assert.doesNotMatch(await (await get('/newsletter/preview.html')).text(), /Clay Club/);
   fs.rmSync(path.join(config.uploadDir, header), { force: true });
+  fs.rmSync(path.join(config.uploadDir, pic), { force: true });
   db.prepare("DELETE FROM settings WHERE key LIKE 'top_banner_%'").run();
   if (joinVisible) setSetting('circle_join_visible', joinVisible.value);
   else db.prepare("DELETE FROM settings WHERE key = 'circle_join_visible'").run();
@@ -2715,6 +2731,10 @@ test('top banner as a separate email: the section alone, ready for Mailchimp', a
   assert.match(html, /SECTION START[\s\S]*Ceramics Masterclass[\s\S]*SECTION END/, 'the section is marked for copying alone');
   assert.doesNotMatch(html, /TEMPLATE - shown in the preview only/, 'never labelled as a template');
   assert.doesNotMatch(html, /just below/, 'no small print pointing at newsletter sections');
+  // Pictures for such emails live at fixed public addresses.
+  const asset = await fetch(base + '/email-assets/ceramics-masterclass-what-you-make.jpg');
+  assert.strictEqual(asset.status, 200);
+  assert.strictEqual(asset.headers.get('cross-origin-resource-policy'), 'cross-origin');
   // Managers only.
   const teacher = await makeUser('Banner Teacher', 'banner.teacher@test.local', 'staff');
   assert.notStrictEqual((await teacher.get('/settings/top-banner/email.html')).status, 200);

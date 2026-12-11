@@ -326,6 +326,30 @@ function bannerQuestionnaireIntro() {
 }
 bannerQuestionnaireIntro();
 
+// One-off, 11 Dec 2026: the masterclass banner gets a picture under its
+// text - the ornaments and plates participants will make (also kept at a
+// fixed address under /email-assets for the separate email).
+function bannerWhatYouMake() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_what_you_make';
+  if (getSetting(key)) return;
+  if (getSetting('top_banner_photo')) {
+    setSetting(key, 'kept an uploaded picture');
+    return;
+  }
+  const name = 'ceramics-masterclass-what-you-make.jpg';
+  try {
+    fs.copyFileSync(path.join(__dirname, 'assets', 'email', name), path.join(config.uploadDir, name));
+    setSetting('top_banner_photo', name);
+    setSetting('top_banner_photo_mailchimp_url', '');
+    setSetting(key, name);
+    console.log('[banner] Picture under the text: the ornaments and plates.');
+  } catch (err) {
+    console.error('[banner] Picture under the text not added:', err.message);
+  }
+}
+bannerWhatYouMake();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

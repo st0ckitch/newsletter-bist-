@@ -151,10 +151,23 @@ function topBannerImage(baseUrl) {
   };
 }
 
+// The optional picture under the banner's text: its URL and size.
+function topBannerPhoto(baseUrl) {
+  const file = getSetting('top_banner_photo');
+  if (!file) return { photoUrl: null, photoW: 0, photoH: 0 };
+  const size = uploadSize(file);
+  return {
+    photoUrl: getSetting('top_banner_photo_mailchimp_url') || `${baseUrl}/uploads/${file}`,
+    photoW: size ? size.w : 0,
+    photoH: size ? size.h : 0,
+  };
+}
+
 // Everything the top banner shows, from Settings.
 function topBannerData(baseUrl = publicBaseUrl()) {
   return {
     ...topBannerImage(baseUrl),
+    ...topBannerPhoto(baseUrl),
     state: getSetting('top_banner_state'),
     kicker: getSetting('top_banner_kicker'),
     title: getSetting('top_banner_title'),
@@ -351,18 +364,18 @@ async function generateIssue({ weekStart, trigger = 'manual' } = {}) {
       warnings.push(`The masthead background image could not be uploaded to Mailchimp: ${err.message}`);
     }
   }
-  const bannerImage = getSetting('top_banner_image');
-  if (
-    mailchimp.isConfigured() &&
-    bannerImage &&
-    getSetting('top_banner_state') === 'on' &&
-    !getSetting('top_banner_image_mailchimp_url')
-  ) {
+  // The banner's pictures - its cover and the one under the text.
+  for (const [key, what] of [
+    ['top_banner_image', 'cover'],
+    ['top_banner_photo', 'picture'],
+  ]) {
+    const file = getSetting(key);
+    if (!mailchimp.isConfigured() || !file || getSetting('top_banner_state') !== 'on' || getSetting(`${key}_mailchimp_url`)) continue;
     try {
-      const buffer = fs.readFileSync(path.join(config.uploadDir, bannerImage));
-      setSetting('top_banner_image_mailchimp_url', await mailchimp.uploadFile(bannerImage, buffer));
+      const buffer = fs.readFileSync(path.join(config.uploadDir, file));
+      setSetting(`${key}_mailchimp_url`, await mailchimp.uploadFile(file, buffer));
     } catch (err) {
-      warnings.push(`The top banner photo could not be uploaded to Mailchimp: ${err.message}`);
+      warnings.push(`The top banner ${what} could not be uploaded to Mailchimp: ${err.message}`);
     }
   }
 

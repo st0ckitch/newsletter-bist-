@@ -286,6 +286,7 @@ const NY_MINT = '#eef5f0';
 const NY_MINT_LINE = '#d9e7de';
 const NY_LINE = '#e6dccd';
 const BANNER_W = FULL_W - 2; // inside the 1px border
+const BANNER_TEXT_W = BANNER_W - 48; // 20px card padding + 4px text inset, each side
 
 function renderTopBanner(banner, placeholders) {
   if (!banner || banner.state === 'off' || !banner.title) return '';
@@ -335,6 +336,15 @@ function renderTopBanner(banner, placeholders) {
       </tr>`;
       })()
     : '';
+  // The optional picture under the text, full width, never cropped.
+  const photo = banner.photoUrl
+    ? (() => {
+        const h = banner.photoW > 0 && banner.photoH > 0 ? Math.round((BANNER_TEXT_W * banner.photoH) / banner.photoW) : 0;
+        return `<img src="${escapeHtml(banner.photoUrl)}" alt="" width="${BANNER_TEXT_W}"${
+          h ? ` height="${h}"` : ''
+        } style="display:block; width:100%; height:auto; border:0; border-radius:10px; margin:6px 0 16px 0;">`;
+      })()
+    : '';
   const sparkle = `<span style="color:${NY_GOLD};">&#10022;</span>`;
   const label = template
     ? `<p style="margin:0 0 6px 0; font-family:${SANS}; font-size:11px; font-weight:700; letter-spacing:1px; color:${NY_BERRY};">TEMPLATE - shown in the preview only, not in the email until it is switched on under Settings &rarr; Top banner</p>`
@@ -351,6 +361,7 @@ function renderTopBanner(banner, placeholders) {
             <h2 style="margin:0; font-family:${SERIF}; font-size:28px; font-weight:800; line-height:1.15; color:${NY_PINE};">${escapeHtml(banner.title)}</h2>
             <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin:12px 0 14px 0;"><tr><td width="44" height="3" bgcolor="${NY_GOLD}" style="width:44px; height:3px; background:${NY_GOLD}; font-size:0; line-height:0;">&nbsp;</td></tr></table>
             ${banner.text ? textToHtml(banner.text, INK, 14.5) : ''}
+            ${photo}
           </div>
           ${factRows ? `<table role="presentation" class="tb-table" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin:2px 0 4px 0;"><tbody class="tb-body">${factRows}</tbody></table>` : ''}
           <div style="padding:0 4px;">
