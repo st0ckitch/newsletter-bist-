@@ -312,6 +312,20 @@ function logBannerCover() {
 }
 logBannerCover();
 
+// One-off, 11 Dec 2026: the masterclass invitation opens with two
+// sentences on the CIRCLE questionnaire - ceramics was among the most
+// popular choices, so the event answers what most parents asked for (the
+// new default in src/db.js). Asked for explicitly, so a saved text gives way.
+function bannerQuestionnaireIntro() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_banner_questionnaire_intro';
+  if (getSetting(key)) return;
+  db.prepare("DELETE FROM settings WHERE key = 'top_banner_text'").run();
+  setSetting(key, 'done');
+  console.log('[banner] Invitation now opens with the CIRCLE questionnaire.');
+}
+bannerQuestionnaireIntro();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

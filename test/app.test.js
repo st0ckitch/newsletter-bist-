@@ -2596,6 +2596,7 @@ test('top banner: a template in the preview only, in the email once switched on'
   assert.match(preview, /create and paint your own plate or three New Year ornaments/);
   assert.match(preview, /Coffee and chocolates will be served/);
   assert.match(preview, /Growth &amp; Development/);
+  assert.match(preview, />Dear Parents,<\/p>[\s\S]*?CIRCLE questionnaire[\s\S]*?wish of the majority[\s\S]*?first event of our CIRCLE community/, 'the questionnaire opens the invitation');
   assert.match(preview, /WHO CAN JOIN/);
   assert.match(preview, /colspan="2" width="100%"[^>]*>[\s\S]{0,600}?PICKUP/, 'the fifth card takes the whole row');
   assert.match(preview, /href="https:\/\/forms\.gle\/[\w-]+"[^>]*>Register now/);
