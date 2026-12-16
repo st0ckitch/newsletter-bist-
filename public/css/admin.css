@@ -267,7 +267,17 @@ html[data-theme='dark'] .page-kicker { color: var(--accent); }
 .table tbody tr:last-child td { border-bottom: none; }
 .row-current td { background: var(--row-current); }
 .page-wide .table td:first-child { min-width: 210px; font-weight: 600; color: var(--heading); }
-.row-excluded td { opacity: 0.55; }
+.row-excluded td:not(.col-sticky) { opacity: 0.55; }
+/* The Edit/Delete column stays pinned to the right edge of a wide table, so
+   it never hides behind the sideways scroll on a laptop screen. Its tint is
+   layered over a solid surface so the columns sliding under it stay hidden. */
+.table td.col-sticky, .table th.col-sticky { position: sticky; right: 0; }
+.table th.col-sticky { z-index: 2; }
+.table td.col-sticky { z-index: 1; background: var(--surface); box-shadow: -10px 0 10px -10px rgba(20, 36, 74, 0.25); white-space: nowrap; }
+.table td.col-sticky.is-empty { box-shadow: none; }
+.table tbody tr.row-current td.col-sticky { background: linear-gradient(var(--row-current), var(--row-current)), var(--surface); }
+.table tbody tr:hover td.col-sticky { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--surface); }
+.col-sticky .row-actions { flex-wrap: nowrap; }
 .row-drop td { border-top: 3px solid var(--accent) !important; }
 .row-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .row-actions form { margin: 0; }
