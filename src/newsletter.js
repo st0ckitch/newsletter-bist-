@@ -765,9 +765,12 @@ function houseTileInk(color, name) {
     `#${rgb.map((v, i) => Math.round(v + (target[i] - v) * k).toString(16).padStart(2, '0')).join('')}`;
   const light = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 > 0.62;
   const brand = HOUSE_NAME_INK[String(name || '').trim().toLowerCase()];
+  // number: the points on the white panel - the house's brand ink, or a deep
+  // shade of the tile colour.
+  const number = brand || mix([0, 0, 0], light ? 0.62 : 0.35);
   return light
-    ? { text: mix([0, 0, 0], 0.7), divider: mix([0, 0, 0], 0.3), name: brand || mix([0, 0, 0], 0.6) }
-    : { text: '#ffffff', divider: mix([255, 255, 255], 0.5), name: brand || mix([0, 0, 0], 0.58) };
+    ? { text: mix([0, 0, 0], 0.7), divider: mix([0, 0, 0], 0.3), name: brand || mix([0, 0, 0], 0.6), number }
+    : { text: '#ffffff', divider: mix([255, 255, 255], 0.5), name: brand || mix([0, 0, 0], 0.58), number };
 }
 
 // The crest (fitted into a small box by its real size) above the house name.
@@ -796,31 +799,39 @@ function houseCrest(h, ink) {
 const twoDigits = (n) => String(Math.max(0, Math.round(Number(n) || 0))).padStart(2, '0');
 
 function renderHouseGrid(houses, phases) {
+  // The points sit on a white panel inside the coloured tile. Gmail's dark
+  // mode on Android darkens light backgrounds and lightens dark text, each
+  // on its own: dark text straight on a light tile turned pale on pale
+  // (Pumas), and a pale tile itself went brown (Leopards' old lemon). A
+  // white panel darkens together with its dark text, so the numbers stay
+  // readable in either mode, while the tile colours (all below the
+  // brightness Gmail darkens) keep the house look. The one-colour gradient
+  // keeps them in Gmail's iOS app as well.
   const tile = (h, first) => {
     const color = rgbOf(h.color) ? h.color : NAVY;
     const ink = houseTileInk(color, h.name);
     const rows = phases
       .map(
         ([key, label]) => `
-              <tr>
-                <td valign="middle" style="padding:3px 0; font-family:${SANS}; font-size:13px; font-weight:400; line-height:1.3; color:${ink.text};">${label}</td>
-                <td align="right" valign="middle" style="padding:3px 0 3px 8px; font-family:${SANS}; font-size:22px; font-weight:800; line-height:1.15; color:${ink.text};">${twoDigits(
-                  h[`${key}_points`]
-                )}</td>
-              </tr>`
+                    <tr>
+                      <td valign="middle" style="padding:2px 0; font-family:${SANS}; font-size:13px; font-weight:400; line-height:1.3; color:#4a5568;">${label}</td>
+                      <td align="right" valign="middle" style="padding:2px 0 2px 8px; font-family:${SANS}; font-size:22px; font-weight:800; line-height:1.15; color:${ink.number};">${twoDigits(
+                        h[`${key}_points`]
+                      )}</td>
+                    </tr>`
       )
       .join('');
-    const line = 22 + 30 * phases.length;
     return `
       <td class="hp-cell" width="50%" valign="top" style="padding:${first ? '0 4px 8px 0' : '0 0 8px 4px'};">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${color}" style="border-collapse:separate; background:${color}; border-radius:6px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${color}" style="border-collapse:separate; background-color:${color}; background-image:linear-gradient(${color}, ${color}); border-radius:8px;">
           <tr>
             <td width="124" align="center" valign="middle" style="width:124px; padding:12px 6px 12px 10px;">${houseCrest(h, ink)}</td>
-            <td width="1" valign="middle" style="width:1px; padding:12px 0;">
-              <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr><td height="${line}" style="width:1px; height:${line}px; border-left:1px solid ${ink.divider}; font-size:0; line-height:0;">&nbsp;</td></tr></table>
-            </td>
-            <td valign="middle" style="padding:10px 16px 10px 16px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}
+            <td valign="middle" style="padding:10px 10px 10px 4px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="border-collapse:separate; background-color:#ffffff; border-radius:6px;">
+                <tr><td style="padding:8px 12px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}
+                  </table>
+                </td></tr>
               </table>
             </td>
           </tr>

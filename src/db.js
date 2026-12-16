@@ -254,7 +254,7 @@ ensureColumn('houses', 'color', 'color TEXT');
 db.prepare(
   `UPDATE houses SET color = CASE lower(name)
      WHEN 'tigers' THEN '#DD2127' WHEN 'pumas' THEN '#9AC8E1'
-     WHEN 'panthers' THEN '#189B49' WHEN 'leopards' THEN '#F0E928'
+     WHEN 'panthers' THEN '#189B49' WHEN 'leopards' THEN '#F5B921'
      ELSE '#1d3061' END
    WHERE color IS NULL`
 ).run();

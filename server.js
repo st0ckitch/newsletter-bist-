@@ -350,6 +350,25 @@ function bannerWhatYouMake() {
 }
 bannerWhatYouMake();
 
+// One-off, 16 Dec 2026: Leopards' tile goes from the pale lemon (#F0E928)
+// to the BIST gold - Gmail's dark mode on Android turned the lemon tile
+// brown. A colour someone picked on the Houses page stays.
+function leopardsGold() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_leopards_gold';
+  if (getSetting(key)) return;
+  const rows = db.prepare("SELECT id, color FROM houses WHERE lower(trim(name)) = 'leopards'").all();
+  let changed = 0;
+  for (const h of rows) {
+    if (String(h.color || '').toUpperCase() !== '#F0E928') continue;
+    db.prepare('UPDATE houses SET color = ? WHERE id = ?').run('#F5B921', h.id);
+    changed++;
+  }
+  setSetting(key, `changed ${changed} of ${rows.length}`);
+  console.log(`[houses] Leopards gold: ${changed} of ${rows.length} changed${rows.length ? ` (was ${rows.map((h) => h.color).join(', ')})` : ''}.`);
+}
+leopardsGold();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

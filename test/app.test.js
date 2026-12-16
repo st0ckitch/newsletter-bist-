@@ -1752,6 +1752,9 @@ test('house points: one tile per house with its Primary and Secondary points; th
   // A house named after the school palette gets its brand colour; others navy.
   await post('/houses', { name: 'Tigers', primary_points: '205', secondary_points: '150' });
   assert.strictEqual(db.prepare("SELECT color FROM houses WHERE name = 'Tigers'").get().color, '#DD2127');
+  await post('/houses', { name: 'Leopards', primary_points: '1', secondary_points: '1' });
+  assert.strictEqual(db.prepare("SELECT color FROM houses WHERE name = 'Leopards'").get().color, '#F5B921', 'Leopards in BIST gold');
+  db.prepare("DELETE FROM houses WHERE name = 'Leopards'").run();
   assert.strictEqual(db.prepare('SELECT color FROM houses WHERE id = ?').get(phoenix.id).color, '#1d3061');
 
   let preview = await (await get('/newsletter/preview.html')).text();
@@ -1771,7 +1774,10 @@ test('house points: one tile per house with its Primary and Secondary points; th
   assert.ok(houses.includes(`alt="Phoenix" width="72" height="72"`));
   assert.ok(!/>Dragon<\/p>/.test(houses) && !/>Phoenix<\/p>/.test(houses), 'no name repeated under a logo');
   assert.match(houses, />Tigers<\/p>/);
-  assert.ok(houses.includes('background:#DD2127'), 'tile painted in the house colour');
+  assert.ok(houses.includes('background-color:#DD2127;background-image:linear-gradient(#DD2127,#DD2127)'), 'tile painted in the house colour');
+  // The points sit on a white panel inside the tile (it darkens together
+  // with its text in Gmail's dark mode), the numbers in the house's ink.
+  assert.ok(houses.includes('bgcolor="#ffffff"'), 'points on a white panel');
   assert.match(houses, /Primary<\/td>[\s\S]*?205<\/td>[\s\S]*?Secondary<\/td>[\s\S]*?150<\/td>/, 'Tigers: 205 and 150');
   assert.ok(houses.indexOf('Phoenix') < houses.indexOf('Dragon') && houses.indexOf('Dragon') < houses.indexOf('Tigers'), "the houses' own order");
   assert.ok(!/LEADING/.test(houses));

@@ -16,11 +16,14 @@ const router = express.Router();
 // The school's house palette (from the brand sheet): a new house with one of
 // these names gets its colour automatically; anything else starts navy and
 // can be changed with the per-row colour picker.
+// Leopards use the BIST gold rather than the sheet's pale lemon (#F0E928):
+// Gmail's dark mode on Android turns a tile that pale brown, and leaves the
+// gold (like the other three colours) as it is.
 const HOUSE_COLORS = {
   tigers: '#DD2127',
   pumas: '#9AC8E1',
   panthers: '#189B49',
-  leopards: '#F0E928',
+  leopards: '#F5B921',
 };
 
 const PHASE_LABELS = { primary: 'Primary', secondary: 'Secondary' };
