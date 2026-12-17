@@ -396,6 +396,37 @@ function menusHiddenForNow() {
 }
 menusHiddenForNow();
 
+// One-off, 17 Dec 2026 (read-only): which recent stories and events mention
+// the ceramics masterclass, so its registration can be taken out of the
+// newsletter without touching a write-up of the event.
+function logCeramicsContent() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_log_ceramics_content';
+  if (getSetting(key)) return;
+  const like = "(title LIKE '%eramic%' OR body LIKE '%eramic%' OR title LIKE '%asterclass%' OR body LIKE '%asterclass%')";
+  const stories = db
+    .prepare(
+      `SELECT id, title, section, slot, review_status, included, week_start, body FROM news
+       WHERE ${like} AND week_start >= date('now', '-28 days') ORDER BY id`
+    )
+    .all();
+  for (const s of stories) {
+    const start = String(s.body || '').replace(/\s+/g, ' ').slice(0, 220);
+    console.log(
+      `[ceramics] story ${s.id} "${s.title}" week ${s.week_start} ${s.section}/${s.slot} ${s.review_status} included=${s.included}: ${start}`
+    );
+  }
+  const events = db
+    .prepare("SELECT id, title, event_date, location FROM events WHERE (title LIKE '%eramic%' OR title LIKE '%asterclass%') AND event_date >= date('now', '-10 days')")
+    .all();
+  for (const e of events) console.log(`[ceramics] event ${e.id} "${e.title}" ${e.event_date} ${e.location || ''}`);
+  console.log(
+    `[ceramics] ${stories.length} stories, ${events.length} events; top banner ${getSetting('top_banner_state')}: "${getSetting('top_banner_title')}"`
+  );
+  setSetting(key, `${stories.length} stories, ${events.length} events`);
+}
+logCeramicsContent();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);
