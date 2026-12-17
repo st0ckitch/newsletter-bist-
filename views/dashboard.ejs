@@ -195,7 +195,7 @@
     <h3 style="margin-top:4px;">Latest news</h3>
     <ul class="plain-list">
       <% news.slice(0, 6).forEach(function(n) { %>
-        <li><a href="/news/<%= n.id %>/edit"><%= n.title %></a> <span class="muted">- <%= n.section.replace('_',' ') %>, by <%= n.author || 'unknown' %></span></li>
+        <li><% if ((locals.can && can.manage) || n.created_by === currentUser.id) { %><a href="/news/<%= n.id %>/edit"><%= n.title %></a><% } else { %><%= n.title %><% } %> <span class="muted">- <%= n.section.replace('_',' ') %>, by <%= n.author || 'unknown' %></span></li>
       <% }) %>
       <% if (!news.length) { %><li class="muted">Nothing submitted yet this week.</li><% } %>
     </ul>

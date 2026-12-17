@@ -1262,6 +1262,45 @@ test('whole-school stories can be checked by any SLT member; rewriting one sends
   assert.strictEqual(db.prepare('SELECT review_status FROM news WHERE id = ?').get(id).review_status, 'pending');
 });
 
+test('adding and saving a story say so; titles open the editor only where editing is allowed', async () => {
+  const teacher = await loginAs('caradoc@test.local', 'workflow-pass-1');
+  const primaryHead = await loginAs('slt.primary@test.local', 'workflow-pass-1');
+  await post('/news', { title: 'Written By The Office', body: 'From the admin.', section: 'primary' });
+  const officeId = db.prepare("SELECT id FROM news WHERE title = 'Written By The Office'").get().id;
+
+  // A new story: the list confirms it arrived and what happens next.
+  const added = await teacher.post('/news', { title: 'Nativity Rehearsal', body: 'Reception rehearsed.', section: 'primary' });
+  const id = db.prepare("SELECT id FROM news WHERE title = 'Nativity Rehearsal'").get().id;
+  assert.strictEqual(added.headers.get('location'), `/news?added=${id}`);
+  const list = await (await teacher.get(added.headers.get('location'))).text();
+  assert.match(list, /“Nativity Rehearsal” is in\./);
+  assert.match(list, /waits for the SLT member for Primary to check it/);
+  // The teacher's own title opens the editor; a colleague's stays plain text.
+  assert.ok(list.includes(`<a class="title-link" href="/news/${id}/edit"`), 'own story title links to the editor');
+  assert.ok(list.includes('Written By The Office'));
+  assert.ok(!list.includes(`href="/news/${officeId}/edit"`), 'no edit link to a story the teacher cannot edit');
+  // Someone else's confirmation is not shown.
+  assert.ok(!(await (await teacher.get(`/news?added=${officeId}`)).text()).includes('is in.'));
+
+  // "Save changes" comes back with a clear confirmation.
+  const saved = await teacher.post(`/news/${id}`, { title: 'Nativity Rehearsal', body: 'Reception rehearsed their lines.', section: 'primary' });
+  assert.strictEqual(saved.headers.get('location'), `/news/${id}/edit?saved=1`);
+  const page = await (await teacher.get(saved.headers.get('location'))).text();
+  assert.match(page, /Changes saved\./);
+  assert.match(page, /waiting for the SLT member for Primary to check it/);
+
+  // Sent back, then reworked by its author: it returns to the queue.
+  await primaryHead.post(`/news/${id}/review`, { decision: 'rejected', review_note: 'Add the date.' });
+  assert.match(await (await teacher.get(`/news/${id}/edit`)).text(), /sent back<\/span> “Add the date\.”/);
+  const reworked = await teacher.post(`/news/${id}`, { title: 'Nativity Rehearsal', body: 'Reception rehearsed on 18 December.', section: 'primary' });
+  assert.strictEqual(reworked.headers.get('location'), `/news/${id}/edit?saved=recheck`);
+  const row = db.prepare('SELECT review_status, review_note, reviewed_by FROM news WHERE id = ?').get(id);
+  assert.strictEqual(row.review_status, 'pending', 'a reworked story is waiting for its check again');
+  assert.strictEqual(row.review_note, null);
+  assert.strictEqual(row.reviewed_by, null);
+  assert.match(await (await teacher.get(reworked.headers.get('location'))).text(), /goes back to the SLT member for Primary to be checked again/);
+});
+
 test('marketing lays the issue out but cannot approve it; the principal can', async () => {
   const marketing = await makeUser('Marketing Lead', 'marketing@test.local', 'marketing');
   const principal = await makeUser('Head Teacher', 'principal@test.local', 'principal');
@@ -2121,7 +2160,7 @@ test('stories go into a chosen issue; after the deadline only the layout team pi
     const marketing = await makeUser('Week Marketing', 'week.marketing@test.local', 'marketing');
     const id = weekOf('Week Menu Story').id;
     const edit = await marketing.post(`/news/${id}`, { title: 'Week Menu Story', body: 'New menu.', section: 'primary', week: nextWeek });
-    assert.strictEqual(edit.headers.get('location'), `/news/${id}/edit?moved_from=${thisWeek}`);
+    assert.strictEqual(edit.headers.get('location'), `/news/${id}/edit?moved_from=${thisWeek}&saved=1`);
     assert.strictEqual(weekOf('Week Menu Story').week_start, nextWeek);
     assert.strictEqual(weekOf('Week Menu Story').review_status, 'approved');
     assert.match(await (await marketing.get(edit.headers.get('location'))).text(), /is now in <strong>Next week&#39;s issue/);

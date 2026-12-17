@@ -4,6 +4,13 @@
   <div class="page-actions"><a class="btn btn-primary" href="/news/new">+ Add news</a></div>
 </div>
 <% if (moved) { %><%- include('partials/moved_notice', { moved: moved }) %><% } %>
+<% if (locals.added) { %>
+  <div class="alert alert-ok" role="status">
+    <strong>“<%= added.title %>” is in.</strong>
+    <% if (added.checked) { %>It is ready for the newsletter.<% } else { %>It now waits for the SLT member for <%= added.area %> to check it.<% } %>
+    To change it later, click its title in the list below.
+  </div>
+<% } %>
 <% if (olderCount > 0 || showAll) { %>
   <p class="muted">
     <% if (showAll) { %>
@@ -22,9 +29,9 @@ Stories added after the Thursday deadline roll into next week&#39;s issue - use 
   <table class="table">
     <thead><tr><th>Title</th><th>Area</th><th>SLT check</th><th>Template section</th><th>Included</th><th>Photos</th><th>Week</th><th>By</th><th></th></tr></thead>
     <tbody>
-      <% rows.forEach(function(n) { %>
+      <% rows.forEach(function(n) { var editable = (locals.can && can.manage) || n.created_by === currentUser.id; %>
         <tr class="<%= n.week_start === weekStart ? 'row-current' : '' %> <%= n.included && n.review_status === 'approved' ? '' : 'row-excluded' %>">
-          <td><%= n.title %></td>
+          <td><% if (editable) { %><a class="title-link" href="/news/<%= n.id %>/edit" title="Open this story to edit it"><%= n.title %></a><% } else { %><%= n.title %><% } %></td>
           <td><span class="tag tag-<%= n.section %>"><%= sectionLabels[n.section] || n.section.replace('_',' ') %></span></td>
           <td>
             <% if (n.review_status === 'approved') { %>
@@ -106,7 +113,7 @@ Stories added after the Thursday deadline roll into next week&#39;s issue - use 
           </td>
           <td class="muted"><%= n.author || '-' %></td>
           <td class="row-actions">
-            <% if ((locals.can && can.manage) || n.created_by === currentUser.id) { %>
+            <% if (editable) { %>
               <a class="btn btn-ghost btn-sm" href="/news/<%= n.id %>/edit">Edit</a>
               <form method="post" action="/news/<%= n.id %>/delete" data-confirm="Delete this article and its photos?">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">

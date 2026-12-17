@@ -126,6 +126,13 @@ function moveToWeek(id, slot, week) {
   db.prepare('UPDATE news SET week_start = ?, sort_order = ? WHERE id = ?').run(week, maxOrder + 10, id);
 }
 
+// Confirmation after a new story: where it stands and what happens next.
+function addedNotice(id, user) {
+  const item = db.prepare('SELECT id, title, section, review_status, created_by FROM news WHERE id = ?').get(id);
+  if (!item || !canEditRecord(user, item)) return null;
+  return { title: item.title, area: SECTIONS[item.section] || item.section, checked: item.review_status === 'approved' };
+}
+
 // Confirmation after a story changes issue. The Mailchimp draft is a
 // snapshot: if this week's was already generated, it only reflects the move
 // once it is generated again.
@@ -194,6 +201,8 @@ function formLocals(req, extra) {
     pastCutoff: ctx.pastCutoff,
     cutoff: cutoffLabel(),
     moved: null,
+    saved: null,
+    selfCheck: false,
     sections: allowedSections(),
     savedHeadshots: db.prepare('SELECT id, name, headshot FROM users WHERE headshot IS NOT NULL ORDER BY name').all(),
     sectionLabels: SECTIONS,
@@ -235,6 +244,7 @@ router.get('/news', requireLogin, (req, res) => {
     olderCount,
     weekOptionsFor: (n) => weekChoices(ctx, n.week_start),
     moved: req.query.moved ? movedNotice(req.query.moved, fromWeek, ctx) : null,
+    added: req.query.added ? addedNotice(req.query.added, req.user) : null,
     isManager: canLayout(req.user),
     isReviewer: isReviewer(req.user),
     sectionLabels: SECTIONS,
@@ -280,8 +290,11 @@ router.post('/news', requireLogin, photosUpload, async (req, res) => {
   if (newLead) {
     db.prepare('UPDATE news SET lead_photo = ? WHERE id = ?').run(newLead, info.lastInsertRowid);
   }
-  // Filed somewhere other than the default issue: confirm where it went.
-  res.redirect(values.week === submissionWeekStart() ? '/news' : `/news?moved=${info.lastInsertRowid}`);
+  // Confirm it arrived - and, when filed somewhere other than the default
+  // issue, where it went.
+  res.redirect(
+    values.week === submissionWeekStart() ? `/news?added=${info.lastInsertRowid}` : `/news?moved=${info.lastInsertRowid}`
+  );
 });
 
 router.get('/news/:id/edit', requireLogin, loadNews, (req, res) => {
@@ -295,6 +308,9 @@ router.get('/news/:id/edit', requireLogin, loadNews, (req, res) => {
       photos,
       errors: [],
       moved: fromWeek ? movedNotice(req.newsItem.id, fromWeek, weekContext(req.user)) : null,
+      // After "Save changes" the page comes back with a clear confirmation.
+      saved: ['1', 'recheck'].includes(req.query.saved) ? req.query.saved : null,
+      selfCheck: canReviewSection(req.user, req.newsItem.section),
     })
   );
 });
@@ -320,6 +336,8 @@ router.post('/news/:id', requireLogin, loadNews, photosUpload, async (req, res) 
   // Rewriting a checked story sends it back for review, unless the person
   // editing is the one who would check it anyway. Only content counts:
   // moving the story to another issue or section needs no second check.
+  // A story that was sent back returns to the queue once it is reworked, so
+  // the SLT member sees it again among the stories waiting for them.
   const old = req.newsItem;
   const contentChanged =
     values.title !== old.title ||
@@ -328,7 +346,8 @@ router.post('/news/:id', requireLogin, loadNews, photosUpload, async (req, res) 
     req.contentPhotos.length > 0 ||
     Boolean(req.leadPhotoFile || req.body.lead_user_id) ||
     req.body.remove_lead_photo === '1';
-  const recheck = contentChanged && old.review_status === 'approved' && !canReviewSection(req.user, values.section);
+  const recheck =
+    contentChanged && ['approved', 'rejected'].includes(old.review_status) && !canReviewSection(req.user, values.section);
   const slot = values.slot || old.slot || defaultSlot(values.section);
   db.prepare(
     `UPDATE news SET title = ?, body = ?, section = ?, slot = ?, updated_at = datetime('now')
@@ -359,8 +378,11 @@ router.post('/news/:id', requireLogin, loadNews, photosUpload, async (req, res) 
     removeFiles([req.newsItem.lead_photo]);
     db.prepare('UPDATE news SET lead_photo = NULL, lead_photo_mailchimp_url = NULL WHERE id = ?').run(req.newsItem.id);
   }
+  const saved = recheck ? 'recheck' : '1';
   res.redirect(
-    values.week !== old.week_start ? `/news/${old.id}/edit?moved_from=${old.week_start}` : `/news/${old.id}/edit`
+    values.week !== old.week_start
+      ? `/news/${old.id}/edit?moved_from=${old.week_start}&saved=${saved}`
+      : `/news/${old.id}/edit?saved=${saved}`
   );
 });
 

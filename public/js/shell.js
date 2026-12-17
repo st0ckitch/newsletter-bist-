@@ -485,15 +485,31 @@
     form.setAttribute('data-busy', '1');
     var btn = e.submitter || $('button[type="submit"], button:not([type])', form);
     if (btn && btn.classList && btn.classList.contains('btn')) btn.classList.add('is-busy');
+    // Photos can take a while on school Wi-Fi: say so, and keep the button
+    // busy for the whole upload - a second press would start it all over.
+    var picked = $$('input[type="file"]', form).reduce(function (all, i) {
+      return all.concat(Array.prototype.slice.call(i.files || []));
+    }, []);
+    var note = null;
+    if (picked.length && btn) {
+      var bytes = picked.reduce(function (sum, f) { return sum + f.size; }, 0);
+      note = document.createElement('p');
+      note.className = 'busy-note muted';
+      note.setAttribute('role', 'status');
+      note.textContent = 'Uploading ' + (picked.length === 1 ? 'the photo' : picked.length + ' photos') + ' (' + size(bytes) + ') - this can take a minute on a slow connection. Please keep this page open.';
+      (btn.closest('.btn-row') || btn).insertAdjacentElement('afterend', note);
+    }
     setTimeout(function () {
       form.removeAttribute('data-busy');
       if (btn && btn.classList) btn.classList.remove('is-busy');
-    }, 8000);
+      if (note) note.remove();
+    }, picked.length ? 180000 : 8000);
   });
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
     $$('form[data-busy]').forEach(function (f) { f.removeAttribute('data-busy'); });
     $$('.btn.is-busy').forEach(function (b) { b.classList.remove('is-busy'); });
+    $$('.busy-note').forEach(function (n) { n.remove(); });
   });
 
   /* ---------------- character counters ---------------- */
@@ -577,6 +593,30 @@
     input.addEventListener('drop', function () { zone.classList.remove('is-over'); });
     input.addEventListener('change', show);
     show();
+  }
+
+  /* ---------------- wide tables ---------------- */
+  // Every table scrolls inside its own box, so the page never scrolls
+  // sideways, and its row buttons stay pinned at the box's right edge (see
+  // td.row-actions in admin.css). The box notes when part of a row is
+  // hidden under them, which draws a soft edge.
+  function addTableScroll(table) {
+    var box = table.parentElement;
+    if (!box) return;
+    if (!box.classList.contains('table-scroll')) {
+      box = document.createElement('div');
+      box.className = 'table-scroll';
+      table.parentNode.insertBefore(box, table);
+      box.appendChild(table);
+    }
+    function edge() {
+      var more = box.scrollWidth > box.clientWidth + 1 && box.scrollLeft + box.clientWidth < box.scrollWidth - 1;
+      box.classList.toggle('is-scrolling', more);
+    }
+    box.addEventListener('scroll', edge, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(edge).observe(table);
+    window.addEventListener('resize', edge);
+    edge();
   }
 
   /* ---------------- quick filter on long tables ---------------- */
@@ -667,6 +707,7 @@
     if ($('[data-countdown]')) setInterval(tickCountdowns, $('[data-cd-s]') ? 1000 : 30000);
     $$('main input[maxlength], main textarea[maxlength]').forEach(addCounter);
     $$('main input[type="file"]').forEach(addDropzone);
+    $$('main .table').forEach(addTableScroll);
     $$('main .table').forEach(addTableFilter);
     addSectionLinks();
     $$('main .alert-ok').forEach(function (a) {

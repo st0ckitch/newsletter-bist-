@@ -271,7 +271,29 @@ html[data-theme='dark'] .page-kicker { color: var(--accent); }
 .row-drop td { border-top: 3px solid var(--accent) !important; }
 .row-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .row-actions form { margin: 0; }
+/* Row buttons (Edit, Delete, Approve...) stay in view. Every table scrolls
+   inside its own box (shell.js), and when a wide one scrolls sideways on a
+   laptop screen, its last column stays pinned at the right edge instead of
+   being the part that disappears. The cell stays a real table cell so it
+   can be pinned. */
 .table-scroll { overflow-x: auto; border-radius: 10px; }
+.title-link { color: inherit; text-decoration: none; }
+.title-link:hover, .title-link:focus-visible { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+td.row-actions { display: table-cell; white-space: nowrap; }
+td.row-actions > * { display: inline-flex; vertical-align: middle; margin: 2px 0; }
+td.row-actions > * + * { margin-left: 6px; }
+.table-scroll td.row-actions:last-child,
+.table-scroll .table:has(> tbody > tr > td.row-actions:last-child) > thead > tr > th:last-child { position: sticky; right: 0; }
+.table-scroll td.row-actions:last-child { z-index: 1; background: var(--surface); }
+.table-scroll .table:has(> tbody > tr > td.row-actions:last-child) > thead > tr > th:last-child { z-index: 2; }
+.table-scroll .row-current td.row-actions:last-child { background: linear-gradient(var(--row-current), var(--row-current)) var(--surface); }
+.table-scroll .table tbody tr:hover td.row-actions:last-child { background: linear-gradient(var(--row-hover), var(--row-hover)) var(--surface); }
+.table-scroll .row-excluded td.row-actions:last-child { opacity: 1; }
+/* A soft edge shows there is more of the row underneath. */
+.table-scroll.is-scrolling td.row-actions:last-child,
+.table-scroll.is-scrolling .table:has(> tbody > tr > td.row-actions:last-child) > thead > tr > th:last-child {
+  box-shadow: inset 1px 0 0 var(--border), -14px 0 14px -14px rgba(16, 24, 48, 0.35);
+}
 .table-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px 0 12px 0; flex-wrap: wrap; }
 .table-filter { position: relative; flex: 0 1 300px; }
 .table-filter .ico { position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
@@ -382,6 +404,7 @@ html[data-theme='dark'] input[type='time']::-webkit-calendar-picker-indicator { 
   border-radius: 50%; border: 2px solid currentColor; border-color: var(--muted) transparent var(--muted) transparent; animation: spin 0.7s linear infinite;
 }
 .btn-primary.is-busy::after { border-color: var(--brand-ink) transparent var(--brand-ink) transparent; }
+.busy-note { margin: 10px 0 0 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- alerts ---------- */
@@ -401,6 +424,7 @@ html[data-theme='dark'] input[type='time']::-webkit-calendar-picker-indicator { 
   --alert-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12.5 2.7 2.7L16 9.5'/%3E%3C/svg%3E"); }
 .alert a { color: inherit; font-weight: 600; }
 .alert .plain-list { margin: 0; }
+.alert:has(> .alert-close) { padding-right: 42px; }
 .alert-close { position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 8px; border: none; background: transparent; color: inherit; cursor: pointer; opacity: 0.6; font-size: 18px; line-height: 1; }
 .alert-close:hover { opacity: 1; background: rgba(0, 0, 0, 0.05); }
 
@@ -637,6 +661,7 @@ html[data-theme='dark'] .toast { background: #e9edf7; color: #10203f; }
   .page-actions { width: 100%; }
   .seg-btn { padding: 7px 11px; font-size: 13px; }
   .table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-scroll > .table { display: table; overflow: visible; }
   .table th, .table td { padding: 9px 10px; }
   .row-actions, .inline-form { flex-wrap: wrap; }
   .palette { padding: 10px; }

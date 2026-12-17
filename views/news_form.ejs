@@ -3,6 +3,29 @@
 <div class="card">
   <h1><%= item && item.id ? 'Edit news article' : 'Add a news article' %></h1>
   <% if (errors.length) { %><div class="alert alert-error"><ul class="plain-list"><% errors.forEach(function(e){ %><li><%= e %></li><% }) %></ul></div><% } %>
+  <% var areaName = item && (sectionLabels[item.section] || item.section); %>
+  <% if (locals.saved && !errors.length) { %>
+    <div class="alert alert-ok" role="status">
+      <strong>Changes saved.</strong>
+      <% if (saved === 'recheck') { %>
+        The story now goes back to the SLT member for <%= areaName %> to be checked again before it appears in the newsletter.
+      <% } else if (item.review_status === 'pending') { %>
+        It is waiting for the SLT member for <%= areaName %> to check it.
+      <% } %>
+      <a href="/news">Back to all news</a>
+    </div>
+  <% } %>
+  <% if (item && item.id && item.review_status && !errors.length) { %>
+    <p class="muted">Status:
+      <% if (item.review_status === 'approved') { %>
+        <span class="tag tag-approved">✅ checked</span><% if (!selfCheck) { %> - changing the text or photos sends it back for a quick re-check.<% } %>
+      <% } else if (item.review_status === 'rejected') { %>
+        <span class="tag tag-rejected">🚫 sent back</span><% if (item.review_note) { %> “<%= item.review_note %>”<% } %><% if (!selfCheck) { %> - once you change it and save, it goes back to be checked again.<% } %>
+      <% } else { %>
+        <span class="tag tag-pending">⏳ awaiting the SLT check</span>
+      <% } %>
+    </p>
+  <% } %>
   <% if (moved) { %><%- include('partials/moved_notice', { moved: moved }) %><% } %>
   <form method="post" action="<%= item && item.id ? '/news/' + item.id : '/news' %>" enctype="multipart/form-data">
     <input type="hidden" name="_csrf" value="<%= csrf %>">

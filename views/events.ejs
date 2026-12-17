@@ -16,15 +16,15 @@
   <table class="table">
     <thead><tr><th>Date</th><th>Title</th><th>Location</th><th>Time</th><th>Added by</th><th></th></tr></thead>
     <tbody>
-      <% upcoming.forEach(function(e) { %>
+      <% upcoming.forEach(function(e) { var editable = (locals.can && can.manage) || e.created_by === currentUser.id; %>
         <tr>
           <td><strong><%= e.event_date %></strong><% if (e.end_date) { %> → <%= e.end_date %><% } %></td>
-          <td><%= e.title %></td>
+          <td><% if (editable) { %><a class="title-link" href="/events/<%= e.id %>/edit" title="Open this event to edit it"><%= e.title %></a><% } else { %><%= e.title %><% } %></td>
           <td><%= e.location || '-' %></td>
           <td><%= e.time_note || '-' %></td>
           <td class="muted"><%= e.author || '-' %></td>
           <td class="row-actions">
-            <% if (['principal','admin'].includes(currentUser.role) || e.created_by === currentUser.id) { %>
+            <% if (editable) { %>
               <a class="btn btn-ghost btn-sm" href="/events/<%= e.id %>/edit">Edit</a>
               <form method="post" action="/events/<%= e.id %>/delete" data-confirm="Delete this event?">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">
