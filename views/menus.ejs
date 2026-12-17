@@ -2,6 +2,10 @@
 <div class="page-head">
   <h1>School menus</h1>
 </div>
+<% if (menusHidden) { %>
+  <div class="alert alert-warn">The <strong>School menus</strong> section is hidden from the newsletter at the moment -
+  the links below are kept. <a href="/settings#school-menus">Switch it back on in Settings</a>.</div>
+<% } %>
 <% if (errors.length) { %><div class="alert alert-error"><ul class="plain-list"><% errors.forEach(function(e){ %><li><%= e %></li><% }) %></ul></div><% } %>
 <div class="grid-2">
   <div class="card">

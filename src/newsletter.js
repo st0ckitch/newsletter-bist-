@@ -706,9 +706,15 @@ function columnHtml(letters, articles, articleHtml, placeholders, strays = []) {
 /* ---------- School menus ---------- */
 
 // Titled links curated on the Menus page ("Foundation", "Year 1-5", ...)
-// rendered as gold buttons in a navy strip. No links = no section in the
-// sent email; the preview shows a labelled placeholder instead.
-function renderMenusBlock(menus, placeholders) {
+// rendered as gold buttons in a navy strip. No links - or the section
+// switched off in Settings - means no section in the sent email; the
+// preview shows a labelled placeholder instead.
+function renderMenusBlock(menus, placeholders, hidden) {
+  if (hidden) {
+    return placeholders
+      ? placeholderBox('M', 'School menus - hidden', 'Hidden from the newsletter - switch it back on under Settings.')
+      : '';
+  }
   if (!menus || !menus.length) {
     return placeholders
       ? placeholderBox('M', 'School menus', 'Add the menu links (title + web address) on the Menus page.')
@@ -1361,7 +1367,7 @@ ${fontFaceCss(fontBase)}
         ${renderJoinCircleBlock(data.partners, placeholders, data.joinCircleHidden)}
         ${spotlightHtml}
         ${renderHousePointsBlock(data.houses, placeholders, data.housePointsHidden)}
-        ${renderMenusBlock(data.menus, placeholders)}
+        ${renderMenusBlock(data.menus, placeholders, data.menusHidden)}
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
           <tr>
             <td class="col" width="${COL_W}" valign="top">${leftColumn || '&nbsp;'}</td>

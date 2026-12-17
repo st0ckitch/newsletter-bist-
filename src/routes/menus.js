@@ -1,5 +1,5 @@
 const express = require('express');
-const { db } = require('../db');
+const { db, getSetting } = require('../db');
 const { requireManager } = require('../auth');
 
 // The weekly canteen menus live wherever the school hosts them (the website,
@@ -11,7 +11,12 @@ const router = express.Router();
 const URL_RE = /^https?:\/\/\S+$/i;
 
 function menusLocals(extra = {}) {
-  return { menus: db.prepare('SELECT * FROM menus ORDER BY id').all(), errors: [], ...extra };
+  return {
+    menus: db.prepare('SELECT * FROM menus ORDER BY id').all(),
+    menusHidden: getSetting('menus_visible') === '0',
+    errors: [],
+    ...extra,
+  };
 }
 
 function validate(body) {

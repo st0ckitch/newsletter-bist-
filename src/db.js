@@ -323,6 +323,7 @@ const SETTING_DEFAULTS = {
   // The "Join Circle" invitation after the calendar and the principal's
   // message, shown or hidden.
   circle_join_visible: '1',
+  menus_visible: '1',
   partners_per_issue: '0',
   // The top banner (an announcement with a registration button, under the
   // calendar and the principal's message, just above Join Circle):

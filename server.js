@@ -369,6 +369,33 @@ function leopardsGold() {
 }
 leopardsGold();
 
+// One-off, 17 Dec 2026: the ceramics masterclass (15 December) is over, so
+// its registration banner leaves the newsletter. Its texts and pictures stay
+// in Settings - Top banner ("Copy as a separate email" still works there),
+// and news stories - a write-up of the masterclass included - are untouched.
+function ceramicsBannerOff() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_ceramics_banner_off';
+  if (getSetting(key)) return;
+  const was = getSetting('top_banner_state');
+  if (was !== 'off') setSetting('top_banner_state', 'off');
+  setSetting(key, `was ${was}`);
+  console.log(`[banner] Ceramics registration banner switched off (was ${was}); news stories untouched.`);
+}
+ceramicsBannerOff();
+
+// One-off, 17 Dec 2026: the School menus section is hidden for a while.
+// Settings - School menus brings it back; the links stay on the Menus page.
+function menusHiddenForNow() {
+  const { getSetting, setSetting } = require('./src/db');
+  const key = 'oneoff_menus_hidden';
+  if (getSetting(key)) return;
+  setSetting('menus_visible', '0');
+  setSetting(key, 'done');
+  console.log('[menus] School menus section hidden from the newsletter (Settings - School menus brings it back).');
+}
+menusHiddenForNow();
+
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[server] Newsletter admin panel running on ${config.appBaseUrl} (port ${config.port})`);

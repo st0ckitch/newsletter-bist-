@@ -50,6 +50,7 @@ function collectWeekData(weekStart) {
   // This week's Circle partners (null until the feed has been read once).
   const partnersHidden = getSetting('partners_visible') === '0';
   const joinCircleHidden = getSetting('circle_join_visible') === '0';
+  const menusHidden = getSetting('menus_visible') === '0';
   const partners = partnersForWeek(weekStart, Number(getSetting('partners_per_issue')) || 0);
   return {
     weekStart,
@@ -60,6 +61,7 @@ function collectWeekData(weekStart) {
     principalMessage,
     awaitingReview,
     menus,
+    menusHidden,
     houses,
     housePointsHidden,
     awards,
@@ -208,6 +210,7 @@ function buildRenderData(data, { placeholders = false, editable = false, csrf = 
         ? { text: data.principalMessage.quote, author: data.principalMessage.quote_author, weekStart: data.weekStart }
         : null,
     menus: data.menus || [],
+    menusHidden: Boolean(data.menusHidden),
     houses: (data.houses || []).map((h) => {
       const size = h.logo ? uploadSize(h.logo) : null;
       return {

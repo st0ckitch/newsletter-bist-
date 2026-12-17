@@ -1620,6 +1620,29 @@ test('school menus: managers curate titled links; the newsletter shows them as b
   assert.match(await (await get('/newsletter/preview.html')).text(), /School menus/);
 });
 
+test('the School menus section can be hidden in Settings and switched back on', async () => {
+  await post('/menus', { title: 'Year 1-5', url: 'https://bist.ge/menus/year-1-5.pdf' });
+  assert.match((await generateIssue({ trigger: 'test-menus-shown' })).html, /SCHOOL MENUS/);
+
+  // Hidden: out of the draft, a labelled placeholder in the preview, the
+  // links kept on the Menus page with a pointer back to Settings.
+  const hide = await post('/settings/menus', {});
+  assert.strictEqual(hide.headers.get('location'), '/settings?menus=1#school-menus');
+  assert.match(await (await get('/settings?menus=1')).text(), /School menus section is hidden from the newsletter/);
+  assert.ok(!(await generateIssue({ trigger: 'test-menus-hidden' })).html.includes('SCHOOL MENUS'), 'hidden menus stay out of the draft');
+  const preview = await (await get('/newsletter/preview.html')).text();
+  assert.match(preview, /School menus - hidden/);
+  assert.ok(!preview.includes('year-1-5.pdf'));
+  const page = await (await get('/menus')).text();
+  assert.match(page, /year-1-5\.pdf/);
+  assert.match(page, /Switch it back on in Settings/);
+
+  // Switched back on: the same buttons return.
+  await post('/settings/menus', { menus_visible: '1' });
+  assert.match((await generateIssue({ trigger: 'test-menus-back' })).html, /year-1-5\.pdf/);
+  db.prepare('DELETE FROM menus').run();
+});
+
 test('the users page shows who activated their account and when they last signed in', async () => {
   // c.peters activated via the invite link earlier - both stamps recorded.
   const caradoc = db.prepare("SELECT * FROM users WHERE email = 'c.peters@import.local'").get();

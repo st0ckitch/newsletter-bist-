@@ -30,6 +30,7 @@ function settingsLocals(overrides = {}) {
     storage: { ...storageReport(), tidy: lastTidy() },
     storageTidied: null,
     bannerSaved: false,
+    menusSaved: false,
     ...overrides,
   };
 }
@@ -59,7 +60,17 @@ function isValidTimezone(tz) {
 }
 
 router.get('/settings', requireManager, (req, res) => {
-  res.render('settings', settingsLocals({ saved: req.query.saved === '1', bannerSaved: req.query.banner === '1' }));
+  res.render(
+    'settings',
+    settingsLocals({ saved: req.query.saved === '1', bannerSaved: req.query.banner === '1', menusSaved: req.query.menus === '1' })
+  );
+});
+
+// The School menus section: shown or hidden. Hiding keeps the links on the
+// Menus page, so switching it back on brings the same buttons back.
+router.post('/settings/menus', requireManager, (req, res) => {
+  setSetting('menus_visible', req.body.menus_visible === '1' ? '1' : '0');
+  res.redirect('/settings?menus=1#school-menus');
 });
 
 // The Partner offers section: how many partners per issue, shown or hidden;

@@ -195,6 +195,20 @@
   <p class="muted" style="margin-top:8px;">0 (the default) shows every partner in every issue; a number shows that many, a different set every week. After each generation the report says whether the email is small enough for Gmail, which cuts off longer emails (&ldquo;View entire message&rdquo;).</p>
 </div>
 
+<div class="card card-narrow" id="school-menus">
+  <h2>School menus</h2>
+  <p class="muted">The <strong>School menus</strong> section - the year-group buttons that link to this week&#39;s
+  canteen menus. Hide it for a while and switch it back on here; the links themselves stay on the
+  <a href="/menus">Menus</a> page either way.</p>
+  <% if (menusSaved) { %><div class="alert alert-ok"><%= settings.menus_visible === '0' ? 'Saved - the School menus section is hidden from the newsletter.' : 'Saved - the School menus section is back in the newsletter.' %></div><% } %>
+  <form method="post" action="/settings/menus" class="inline-form" style="flex-wrap:wrap; gap:10px;">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="muted" style="margin:0; font-weight:600;"><input type="checkbox" name="menus_visible" value="1" <%= settings.menus_visible !== '0' ? 'checked' : '' %>> show in the newsletter</label>
+    <button class="btn btn-primary btn-sm">Save</button>
+  </form>
+  <% if (settings.menus_visible === '0') { %><p class="muted" style="margin-top:8px;">Hidden at the moment. Tick the box and save to bring it back; if this week&#39;s Mailchimp draft was already generated, generate it again afterwards.</p><% } %>
+</div>
+
 <% const mb = function (n) { return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB'; }; %>
 <div class="card card-narrow" id="storage">
   <h2>Storage</h2>
