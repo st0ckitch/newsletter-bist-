@@ -22,12 +22,12 @@
     <% } %>
   </p>
 <% } %>
-<p class="muted">Anyone on the staff can write a story for any area. The <strong>SLT member responsible for that area</strong> checks it, and only checked stories go into the newsletter.<% if (isManager) { %> Marketing then decides what makes this week's issue (<strong>Included</strong>) and where it sits in the template (D/F/H = left column, E/G/I = right column). Sections A-C are fixed: header &amp; quote, upcoming events, principal's message.
+<p class="muted">Anyone on the staff can write a story for any area.<% if (!(locals.can && can.manage)) { %> You can <strong>edit or delete the stories you added yourself</strong> - click the title, or use <strong>Edit</strong> at the end of its row.<% } %> The <strong>SLT member responsible for that area</strong> checks it, and only checked stories go into the newsletter.<% if (isManager) { %> Marketing then decides what makes this week's issue (<strong>Included</strong>) and where it sits in the template (D/F/H = left column, E/G/I = right column). Sections A-C are fixed: header &amp; quote, upcoming events, principal's message.
 Stories added after the Thursday deadline roll into next week&#39;s issue - use <strong>Week</strong> to move one into this week&#39;s issue or any later one.<% } %></p>
 <div class="card">
   <div class="table-scroll">
   <table class="table">
-    <thead><tr><th>Title</th><th>Area</th><th>SLT check</th><th>Template section</th><th>Included</th><th>Photos</th><th>Week</th><th>By</th><th></th></tr></thead>
+    <thead><tr><th>Title</th><th>Area</th><th>SLT check</th><th>Template section</th><th>Included</th><th>Photos</th><th>Week</th><th>By</th><th aria-label="Actions"></th></tr></thead>
     <tbody>
       <% rows.forEach(function(n) { var editable = (locals.can && can.manage) || n.created_by === currentUser.id; %>
         <tr class="<%= n.week_start === weekStart ? 'row-current' : '' %> <%= n.included && n.review_status === 'approved' ? '' : 'row-excluded' %>">
